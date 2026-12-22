@@ -165,9 +165,33 @@ Memorija je u svim verzijama 0 KB, jer metoda ne pravi nove objekte na heapu: `D
 
 ## 5. Refaktoring
 
+Refaktoring je urađen nad najbržom verzijom, Parsiraj4, jer ona ima najveći CC (23) i najteže se čita. Rezultat je metoda `Parsiraj5` u `SmartHairSalonApp/Projekat2/ParsirajVerzije.cs`. Ponašanje je isto kao u Parsiraj4: sve verzije su provjerene na istim ulazima i vraćaju isti rezultat.
+
 | Promjena | Stavka checkliste za refaktoring | Uticaj na metrike |
 |---|---|---|
-| … | … | … |
+| Ručno čitanje teksta premješteno u novu metodu `ProcitajTermin(string)` | Izdvajanje metode (Extract method) – nivo metode | glavna metoda gubi 17 odluka; CC se dijeli na manje metode |
+| Provjera 7 znakova (`s.Length != 18 \|\| s[2] != '.' \|\| ...`) zamijenjena obrascem `"00.00.0000 u 00:00"` i nizom pozicija u metodi `ImaIspravneSeparatore` | Zamjena složenog algoritma jednostavnijim (Substitute a simple algorithm for a complex algorithm) – nivo metode | 7 uslova postaje jedna petlja; CC te provjere pada sa 7 na 4 |
+| Uslovi za datum i vrijeme premješteni u `JeIspravanDatum` i `JeIspravnoVrijeme` | Složen logički uslov u bool metodu sa jasnim imenom – nivo naredbe | uslov od 9 dijelova postaje dva poziva sa jasnim imenima |
+| Nedjelja i praznik premješteni u `JeRadniDan`, a provjere sata u `JeURadnomVremenu` | Složen logički uslov u bool metodu sa jasnim imenom – nivo naredbe | tri odvojena `if` bloka postaju jedan uslov u Parsiraj5 |
+| Brojevi 18, 2, 5, 10, 11, 12, 15 (pozicije), 0, 3, 6, 13, 16 i 60 zamijenjeni konstantama (`ObrazacTermina`, `PozicijeSeparatora`, `PozicijaDana`…, `MinutaUSatu`) | Magični broj u imenovanu konstantu – nivo podataka | ne mijenja CC, ali povećava čitljivost; brojevi više nisu „rasuti” po kodu |
+
+Ciklomatska kompleksnost (ručno izbrojano):
+
+| Metoda | CC |
+|---|---|
+| Parsiraj4 (prije refaktoringa) | 23 |
+| **Parsiraj5 (poslije refaktoringa)** | **4** |
+| ProcitajTermin | 5 |
+| ImaIspravneSeparatore | 4 |
+| JeIspravanDatum | 5 |
+| JeIspravnoVrijeme | 4 |
+| JeRadniDan | 2 |
+| JeURadnomVremenu | 3 |
+| Broj (pomoćna, ista kao u Parsiraj4) | 4 |
+
+Glavna metoda ima CC 4 umjesto 23, a nijedna nova metoda nema CC veći od 5. Ukupan broj odluka nije manji (logika je ista), ali je raspoređen u male metode koje se mogu čitati i testirati posebno. Svaka mala metoda ima ime koje kaže šta provjerava, pa komentari skoro nisu potrebni.
+
+Code Metrics (Visual Studio):
 
 | Verzija | CC | MI | Linije koda |
 |---|---|---|---|
@@ -176,6 +200,17 @@ Memorija je u svim verzijama 0 KB, jer metoda ne pravi nove objekte na heapu: `D
 
 ![Code Metrics](slike/aisa_codemetrics.png)
 
+Vrijeme izvršavanja poslije refaktoringa (1.000.000 poziva, srednja vrijednost od 3 pokretanja):
+
+| Verzija | 1. (ms) | 2. (ms) | 3. (ms) | Srednja (ms) | Memorija (KB) |
+|---|---|---|---|---|---|
+| Parsiraj4 | 105 | 93 | 93 | 93 | 0 |
+| Parsiraj5 | 175 | 132 | 132 | 132 | 0 |
+
+Parsiraj5 je oko 40% sporija od Parsiraj4, jer umjesto jedne metode poziva nekoliko malih (u Debug režimu se pozivi ne „ugrađuju” automatski). I dalje je oko 1,9 puta brža od početne verzije (246 ms). To je namjerna razmjena: malo brzine za mnogo bolju čitljivost i lakše održavanje.
+
 ## 6. Zaključak
 
-…
+Metoda `TerminServis.Parsiraj` je proširena pravilima radnog vremena salona i dobila V(G) = 10. Kontrolni graf i dvije formule (E − N + 2 i broj odluka + 1) daju isti rezultat. Sa 14 white box testova pokrivene su sve primjenjive tehnike, od obuhvata iskaza do baznih puteva. Neke kombinacije uslova i petlja sa 0 prolaza nisu izvodljive, zbog kratkog spajanja u C# i stalnog niza praznika.
+
+Code tuning je dao najveće ubrzanje kad je zamijenjena skupa sistemska rutina (`TryParseExact`): Parsiraj4 je 2,6 puta brža od početne verzije. Ali CC je porastao na 23. Refaktoringom (Parsiraj5) glavna metoda je spuštena na CC 4, a nijedna pomoćna metoda nema CC veći od 5, uz mali gubitak brzine. Brzina i čitljivost se često „vuku” u suprotnim smjerovima. Zato se prvo mjeri, pa se optimizuje samo ono što stvarno troši vrijeme, a onda se kod refaktoringom vrati u čitljiv oblik.
