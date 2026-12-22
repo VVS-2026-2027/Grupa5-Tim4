@@ -20,22 +20,45 @@ namespace SmartHairSalonApp.Services
         }
 
         /// <summary>
-        /// Vraca nazive stavki iz korpe kojih ima vise nego na stanju
+        /// Vraca nazive stavki iz korpe kojih nema dovoljno na stanju
         /// (ili ciji proizvod vise ne postoji u bazi).
+        /// Projekat 2 (prosirenje): ako se isti proizvod u korpi pojavi vise puta, kolicine se sabiraju;
+        /// prazne stavke i stavke sa kolicinom 0 ili manje se preskacu.
         /// </summary>
         public static List<string> NedostajuciProizvodi(
             List<StavkaKorpeViewModel> korpa, List<Proizvod> proizvodi)
         {
-            return korpa
-                .Where(stavka => !ImaNaStanju(stavka, proizvodi))
-                .Select(stavka => stavka.Naziv)
-                .ToList();
-        }
+            var nedostaju = new List<string>();
+            if (korpa == null)
+            {
+                return nedostaju;
+            }
 
-        private static bool ImaNaStanju(StavkaKorpeViewModel stavka, List<Proizvod> proizvodi)
-        {
-            var proizvod = proizvodi.FirstOrDefault(p => p.Id == stavka.ProizvodId);
-            return proizvod != null && stavka.Kolicina <= proizvod.Kolicina;
+            foreach (var stavka in korpa)
+            {
+                if (stavka == null || stavka.Kolicina <= 0)
+                {
+                    continue;
+                }
+
+                // ukupna kolicina istog proizvoda u cijeloj korpi
+                int trazeno = 0;
+                foreach (var s in korpa)
+                {
+                    if (s != null && s.ProizvodId == stavka.ProizvodId)
+                    {
+                        trazeno += s.Kolicina;
+                    }
+                }
+
+                var proizvod = proizvodi.FirstOrDefault(p => p.Id == stavka.ProizvodId);
+                if (proizvod == null || trazeno > proizvod.Kolicina)
+                {
+                    nedostaju.Add(stavka.Naziv);
+                }
+            }
+
+            return nedostaju;
         }
     }
 }

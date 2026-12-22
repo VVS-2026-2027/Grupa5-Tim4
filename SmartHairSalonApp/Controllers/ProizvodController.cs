@@ -19,6 +19,12 @@ namespace SmartHairSalonApp.Controllers
         private const string PorukaNemaNaStanju = "Nema dovoljno proizvoda na stanju.";
         private const string PorukaNedostajuProizvodi = "Nema dovoljno na stanju: ";
 
+        // Projekat 2 (prosirenje obracuna korpe): popust u dva nivoa i poklon
+        public const int PragPopust15 = 3;      // od 3 komada popust 15%
+        public const int PragPopust25 = 10;     // od 10 komada popust 25%
+        public const double PragPoklon = 150;   // preko 150 KM poklon
+        public const string PorukaPoklon = "Čestitamo! Ostvarili ste pravo na GRATIS uzorak premium maske za kosu uz vaše preuzimanje.";
+
         public ProizvodController(ApplicationDbContext context, UserManager<Korisnik> userManager)
         {
             _context = context;
@@ -175,16 +181,32 @@ namespace SmartHairSalonApp.Controllers
             HttpContext.Session.SetString(SessionKey, sessionData);
         }
 
-        private KorpaObracunViewModel PokreniAlgoritamObracuna(List<StavkaKorpeViewModel> osnovnaKorpa)
+        /// <summary>
+        /// Racuna popust za svaku stavku korpe i poklon za veliku narudzbu.
+        /// Projekat 2: metoda je public static da bi se mogla direktno testirati
+        /// (ne koristi nista iz kontrolera); static metoda nije akcija kontrolera.
+        /// </summary>
+        public static KorpaObracunViewModel PokreniAlgoritamObracuna(List<StavkaKorpeViewModel> osnovnaKorpa)
         {
-            var obracun = new KorpaObracunViewModel
+            var obracun = new KorpaObracunViewModel();
+            if (osnovnaKorpa == null)
             {
-                Stavke = osnovnaKorpa
-            };
+                return obracun;
+            }
 
-            foreach (var stavka in obracun.Stavke)
+            foreach (var stavka in osnovnaKorpa)
             {
-                if (stavka.Kolicina >= 3)
+                // neispravna stavka (prazna, kolicina 0 ili manje, negativna cijena) ne ulazi u obracun
+                if (stavka == null || stavka.Kolicina <= 0 || stavka.Cijena < 0)
+                {
+                    continue;
+                }
+
+                if (stavka.Kolicina >= PragPopust25)
+                {
+                    stavka.PopustProcenat = 25;
+                }
+                else if (stavka.Kolicina >= PragPopust15)
                 {
                     stavka.PopustProcenat = 15;
                 }
@@ -192,12 +214,19 @@ namespace SmartHairSalonApp.Controllers
                 {
                     stavka.PopustProcenat = 0;
                 }
+
+                obracun.Stavke.Add(stavka);
             }
 
-            double privremeniSumaNakonPopusta = obracun.Stavke.Sum(s => s.UkupnoStavka);
-            if (privremeniSumaNakonPopusta > 150)
+            double suma = 0;
+            foreach (var stavka in obracun.Stavke)
             {
-                obracun.PoklonPoruka = "Čestitamo! Ostvarili ste pravo na GRATIS uzorak premium maske za kosu uz vaše preuzimanje.";
+                suma += stavka.UkupnoStavka;
+            }
+
+            if (suma > PragPoklon)
+            {
+                obracun.PoklonPoruka = PorukaPoklon;
             }
             else
             {

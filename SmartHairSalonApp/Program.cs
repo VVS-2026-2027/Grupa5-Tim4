@@ -3,6 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using SmartHairSalonApp.Data;
 using SmartHairSalonApp.Models;
 
+// Projekat 2: mjerenje vremena i memorije, pokrece se sa:
+//   dotnet run --project SmartHairSalonApp -- mjerenje aisa   (ili irma, dzelila, fatima)
+// Tada se web aplikacija NE pokrece, samo se izmjeri metoda i program zavrsi.
+if (args.Length > 0 && args[0] == "mjerenje")
+{
+    SmartHairSalonApp.Projekat2.Projekat2Mjerenja.Pokreni(args.Length > 1 ? args[1] : "");
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
