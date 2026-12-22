@@ -1,4 +1,5 @@
 using SmartHairSalonApp.Models;
+using SmartHairSalonApp.Projekat2;
 using SmartHairSalonApp.Services;
 
 namespace SmartHairSalonApp.Tests.Projekat2
@@ -238,6 +239,62 @@ namespace SmartHairSalonApp.Tests.Projekat2
             var rezultat = TerminServis.JeSlobodan(rezervacije, Usluga, Termin);
 
             Assert.IsTrue(rezultat);
+        }
+
+        // ---------- Verzije iz code tuninga: isto ponasanje kao pocetna metoda ----------
+
+        private static Func<List<Rezervacija>, int, DateTime, bool> Verzija(int broj) => broj switch
+        {
+            2 => JeSlobodanVerzije.JeSlobodan2,
+            3 => JeSlobodanVerzije.JeSlobodan3,
+            4 => JeSlobodanVerzije.JeSlobodan4,
+            _ => TerminServis.JeSlobodan
+        };
+
+        // Provjera code tuninga – verzija mora vratiti isto sto i pocetna: zauzet termin u isto vrijeme
+        [TestMethod]
+        [DataRow(2)]
+        [DataRow(3)]
+        [DataRow(4)]
+        public void JeSlobodanVerzija_PotvrdjenaUIstoVrijeme_VracaFalse(int verzija)
+        {
+            var rezervacije = new List<Rezervacija> { Rez("15.06.2030 u 14:00") };
+
+            Assert.IsFalse(Verzija(verzija)(rezervacije, Usluga, Termin));
+        }
+
+        // Provjera code tuninga – rezervacija drugog dana, odbijena, druga usluga i neispravan termin ne smetaju
+        [TestMethod]
+        [DataRow(2)]
+        [DataRow(3)]
+        [DataRow(4)]
+        public void JeSlobodanVerzija_NistaNeSmeta_VracaTrue(int verzija)
+        {
+            var rezervacije = new List<Rezervacija>
+            {
+                null!,
+                Rez("16.06.2030 u 14:00"),
+                Rez("15.06.2030 u 14:00", StatusRezervacije.Odbijena),
+                Rez("15.06.2030 u 14:00", uslugaId: 2),
+                Rez("abc"),
+                Rez("15.06.2030 u 15:00")
+            };
+
+            Assert.IsTrue(Verzija(verzija)(rezervacije, Usluga, Termin));
+        }
+
+        // Provjera code tuninga – djelimicno preklapanje (razlika 30 minuta) i prazna lista
+        [TestMethod]
+        [DataRow(2)]
+        [DataRow(3)]
+        [DataRow(4)]
+        public void JeSlobodanVerzija_PreklapanjeIPraznaLista_KaoPocetna(int verzija)
+        {
+            var preklapanje = new List<Rezervacija> { Rez("15.06.2030 u 13:30", StatusRezervacije.UObradi) };
+
+            Assert.IsFalse(Verzija(verzija)(preklapanje, Usluga, Termin));
+            Assert.IsTrue(Verzija(verzija)(new List<Rezervacija>(), Usluga, Termin));
+            Assert.IsTrue(Verzija(verzija)(null!, Usluga, Termin));
         }
     }
 }
