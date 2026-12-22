@@ -2,7 +2,7 @@ using SmartHairSalonApp.Controllers;
 
 namespace SmartHairSalonApp.Projekat2
 {
-    /// <summary>Irma Bico – mjerenje verzija metode ProizvodController.PokreniAlgoritamObracuna.</summary>
+   
     public static class MjerenjeIrma
     {
         private const int BrojPoziva = 200_000;
@@ -25,10 +25,9 @@ namespace SmartHairSalonApp.Projekat2
 
             Mjerenje.Izmjeri("Obracun (pocetna)", BrojPoziva, () => ProizvodController.PokreniAlgoritamObracuna(korpa));
 
-            // Kad napravis novu verziju, obrisi // na pocetku njene linije:
-            // Mjerenje.Izmjeri("Obracun2", BrojPoziva, () => ObracunVerzije.PokreniAlgoritamObracuna2(korpa));
-            // Mjerenje.Izmjeri("Obracun3", BrojPoziva, () => ObracunVerzije.PokreniAlgoritamObracuna3(korpa));
-            // Mjerenje.Izmjeri("Obracun4", BrojPoziva, () => ObracunVerzije.PokreniAlgoritamObracuna4(korpa));
+            Mjerenje.Izmjeri("Obracun2", BrojPoziva, () => ObracunVerzije.PokreniAlgoritamObracuna2(korpa));
+            Mjerenje.Izmjeri("Obracun3", BrojPoziva, () => ObracunVerzije.PokreniAlgoritamObracuna3(korpa));
+            Mjerenje.Izmjeri("Obracun4", BrojPoziva, () => ObracunVerzije.PokreniAlgoritamObracuna4(korpa));
             // Mjerenje.Izmjeri("Obracun5 (refaktoring)", BrojPoziva, () => ObracunVerzije.PokreniAlgoritamObracuna5(korpa));
         }
     }
