@@ -1,6 +1,7 @@
 using SmartHairSalonApp.Controllers;
 using System.Collections.Generic;
 using SmartHairSalonApp.Models;
+using SmartHairSalonApp.Projekat2;
 
 namespace SmartHairSalonApp.Tests.Projekat2
 {
@@ -152,5 +153,26 @@ namespace SmartHairSalonApp.Tests.Projekat2
             Assert.AreEqual(0, r.Stavke.Count);
         }
 
+
+        // Provjera da tuning i refaktoring daju isti rezultat (suma 153, popust 15, poklon)
+        [TestMethod]
+        public void Verzije_DajuIstiRezultat()
+        {
+            var verzije = new[]
+            {
+                ObracunVerzije.PokreniAlgoritamObracuna2(new() { WbStavka(3, 60), null }),
+                ObracunVerzije.PokreniAlgoritamObracuna3(new() { WbStavka(3, 60), null }),
+                ObracunVerzije.PokreniAlgoritamObracuna4(new() { WbStavka(3, 60), null }),
+                ObracunVerzije.PokreniAlgoritamObracuna5(new() { WbStavka(3, 60), null })
+            };
+            var ocekivano = WbObracun(WbStavka(3, 60), null);
+
+            foreach (var r in verzije)
+            {
+                Assert.AreEqual(ocekivano.Stavke.Count, r.Stavke.Count);
+                Assert.AreEqual(ocekivano.Stavke[0].PopustProcenat, r.Stavke[0].PopustProcenat);
+                Assert.AreEqual(ocekivano.PoklonPoruka, r.PoklonPoruka);
+            }
+        }
              }
 }
