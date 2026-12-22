@@ -156,6 +156,62 @@ namespace SmartHairSalonApp.Projekat2
             return true;
         }
 
-        // JeSlobodan5 (refaktoring) dolazi u Koraku 4.
+        // ===== Verzija 5 – refaktoring (kopija verzije 4 + promjene iz checkliste) =====
+        // 1. tri continue uslova (null, usluga, status) -> JeRelevantna         (slozen uslov u bool metodu sa jasnim imenom)
+        // 2. provjera datuma -> JeIstogDana                                   (slozen uslov u bool metodu sa jasnim imenom)
+        // 3. provjera null + razlike -> SePreklapa                            (izdvajanje metode)
+        // 4. 10 i "dd.MM.yyyy" -> DuzinaDatuma i FormatDatuma                 (magicni broj u imenovanu konstantu)
+        // 5. r -> rezervacija                                                 (preimenovanje varijable u jasnije ime)
+        // 6. uklonjen suvisan uslov Count == 0: za praznu listu petlja ima 0 prolaza i ionako vraca true
+        //                                                                      (zamjena slozenog algoritma jednostavnijim)
+        private const int DuzinaDatuma = 10;
+        private const string FormatDatuma = "dd.MM.yyyy";
+
+        public static bool JeSlobodan5(List<Rezervacija> rezervacije, int uslugaId, DateTime termin)
+        {
+            if (rezervacije == null)
+            {
+                return true;
+            }
+
+            Span<char> datum = stackalloc char[DuzinaDatuma];
+            termin.TryFormat(datum, out _, FormatDatuma, CultureInfo.InvariantCulture);
+
+            foreach (var rezervacija in rezervacije)
+            {
+                if (!JeRelevantna(rezervacija, uslugaId))
+                {
+                    continue;
+                }
+
+                if (!JeIstogDana(rezervacija.ZeljeniTermin, datum))
+                {
+                    continue;
+                }
+
+                if (SePreklapa(KesTermina.GetOrAdd(rezervacija.ZeljeniTermin, TerminServis.Parsiraj), termin))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Rezervacija je relevantna ako postoji, ako je za istu uslugu i ako zauzima termin (nije odbijena).</summary>
+        private static bool JeRelevantna(Rezervacija rezervacija, int uslugaId) =>
+            rezervacija != null
+            && rezervacija.UslugaId == uslugaId
+            && TerminServis.ZauzimaTermin(rezervacija.StatusRezervacije);
+
+        /// <summary>Tekst termina pocinje istim datumom kao novi termin (npr. "15.06.2030").</summary>
+        private static bool JeIstogDana(string zeljeniTermin, ReadOnlySpan<char> datum) =>
+            zeljeniTermin != null
+            && zeljeniTermin.AsSpan().TrimStart().StartsWith(datum, StringComparison.Ordinal);
+
+        /// <summary>Postojeci termin smeta novom ako je ispravan i ako su manje od 60 minuta razmaknuti.</summary>
+        private static bool SePreklapa(DateTime? zauzet, DateTime termin) =>
+            zauzet.HasValue
+            && Math.Abs((zauzet.Value - termin).TotalMinutes) < TerminServis.TrajanjeTerminaMin;
     }
 }

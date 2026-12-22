@@ -241,13 +241,14 @@ namespace SmartHairSalonApp.Tests.Projekat2
             Assert.IsTrue(rezultat);
         }
 
-        // ---------- Verzije iz code tuninga: isto ponasanje kao pocetna metoda ----------
+        // ---------- Verzije iz code tuninga i refaktoringa: isto ponasanje kao pocetna metoda ----------
 
         private static Func<List<Rezervacija>, int, DateTime, bool> Verzija(int broj) => broj switch
         {
             2 => JeSlobodanVerzije.JeSlobodan2,
             3 => JeSlobodanVerzije.JeSlobodan3,
             4 => JeSlobodanVerzije.JeSlobodan4,
+            5 => JeSlobodanVerzije.JeSlobodan5,
             _ => TerminServis.JeSlobodan
         };
 
@@ -256,6 +257,7 @@ namespace SmartHairSalonApp.Tests.Projekat2
         [DataRow(2)]
         [DataRow(3)]
         [DataRow(4)]
+        [DataRow(5)]
         public void JeSlobodanVerzija_PotvrdjenaUIstoVrijeme_VracaFalse(int verzija)
         {
             var rezervacije = new List<Rezervacija> { Rez("15.06.2030 u 14:00") };
@@ -268,6 +270,7 @@ namespace SmartHairSalonApp.Tests.Projekat2
         [DataRow(2)]
         [DataRow(3)]
         [DataRow(4)]
+        [DataRow(5)]
         public void JeSlobodanVerzija_NistaNeSmeta_VracaTrue(int verzija)
         {
             var rezervacije = new List<Rezervacija>
@@ -288,6 +291,7 @@ namespace SmartHairSalonApp.Tests.Projekat2
         [DataRow(2)]
         [DataRow(3)]
         [DataRow(4)]
+        [DataRow(5)]
         public void JeSlobodanVerzija_PreklapanjeIPraznaLista_KaoPocetna(int verzija)
         {
             var preklapanje = new List<Rezervacija> { Rez("15.06.2030 u 13:30", StatusRezervacije.UObradi) };

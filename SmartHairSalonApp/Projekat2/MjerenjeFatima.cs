@@ -37,7 +37,7 @@ namespace SmartHairSalonApp.Projekat2
             Mjerenje.Izmjeri("JeSlobodan2", BrojPoziva, () => JeSlobodanVerzije.JeSlobodan2(rezervacije, 1, termin));
             Mjerenje.Izmjeri("JeSlobodan3", BrojPoziva, () => JeSlobodanVerzije.JeSlobodan3(rezervacije, 1, termin));
             Mjerenje.Izmjeri("JeSlobodan4", BrojPoziva, () => JeSlobodanVerzije.JeSlobodan4(rezervacije, 1, termin));
-            // Mjerenje.Izmjeri("JeSlobodan5 (refaktoring)", BrojPoziva, () => JeSlobodanVerzije.JeSlobodan5(rezervacije, 1, termin));
+            Mjerenje.Izmjeri("JeSlobodan5 (refaktoring)", BrojPoziva, () => JeSlobodanVerzije.JeSlobodan5(rezervacije, 1, termin));
         }
     }
 }
