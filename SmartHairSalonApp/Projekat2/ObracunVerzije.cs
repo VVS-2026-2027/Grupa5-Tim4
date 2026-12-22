@@ -1,19 +1,132 @@
-using System.Collections.Concurrent;
-using System.Globalization;
 using SmartHairSalonApp.Controllers;
 using SmartHairSalonApp.Models;
-using SmartHairSalonApp.Services;
 
 namespace SmartHairSalonApp.Projekat2
 {
-    /// <summary>
-    /// Irma Bico – verzije metode ProizvodController.PokreniAlgoritamObracuna (projekat 2).
-    /// PokreniAlgoritamObracuna2 = tuning tehnika 1, PokreniAlgoritamObracuna3 = tehnika 2, PokreniAlgoritamObracuna4 = tehnika 3, PokreniAlgoritamObracuna5 = refaktoring.
-    /// Svaka nova verzija je kopija prethodne + JEDNA izmjena.
-    /// Pocetna verzija ostaje u Controllers/ProizvodController.cs.
-    /// </summary>
+   
     public static class ObracunVerzije
     {
-        // ovdje dodaj PokreniAlgoritamObracuna2, pa PokreniAlgoritamObracuna3, PokreniAlgoritamObracuna4 i PokreniAlgoritamObracuna5
+        // Tuning 1: spajanje petlji (jamming)
+        public static KorpaObracunViewModel PokreniAlgoritamObracuna2(List<StavkaKorpeViewModel> osnovnaKorpa)
+        {
+            var obracun = new KorpaObracunViewModel();
+            if (osnovnaKorpa == null)
+            {
+                return obracun;
+            }
+
+            double suma = 0;
+            foreach (var stavka in osnovnaKorpa)
+            {
+                if (stavka == null || stavka.Kolicina <= 0 || stavka.Cijena < 0)
+                {
+                    continue;
+                }
+
+                if (stavka.Kolicina >= ProizvodController.PragPopust25)
+                {
+                    stavka.PopustProcenat = 25;
+                }
+                else if (stavka.Kolicina >= ProizvodController.PragPopust15)
+                {
+                    stavka.PopustProcenat = 15;
+                }
+                else
+                {
+                    stavka.PopustProcenat = 0;
+                }
+
+                obracun.Stavke.Add(stavka);
+                suma += stavka.UkupnoStavka;
+            }
+
+            if (suma > ProizvodController.PragPoklon)
+            {
+                obracun.PoklonPoruka = ProizvodController.PorukaPoklon;
+            }
+            else
+            {
+                obracun.PoklonPoruka = string.Empty;
+            }
+
+            return obracun;
+        }
+
+        // Tuning 2: manje posla u petlji
+        public static KorpaObracunViewModel PokreniAlgoritamObracuna3(List<StavkaKorpeViewModel> osnovnaKorpa)
+        {
+            var obracun = new KorpaObracunViewModel();
+            if (osnovnaKorpa == null)
+            {
+                return obracun;
+            }
+
+            double suma = 0;
+            foreach (var stavka in osnovnaKorpa)
+            {
+                if (stavka == null) continue;
+                int kolicina = stavka.Kolicina;
+                double cijena = stavka.Cijena;
+                if (kolicina <= 0 || cijena < 0) continue;
+
+                double faktor;
+                if (kolicina >= ProizvodController.PragPopust25) { stavka.PopustProcenat = 25; faktor = 0.75; }
+                else if (kolicina >= ProizvodController.PragPopust15) { stavka.PopustProcenat = 15; faktor = 0.85; }
+                else { stavka.PopustProcenat = 0; faktor = 1.0; }
+
+                obracun.Stavke.Add(stavka);
+                suma += cijena * kolicina * faktor;
+            }
+
+            if (suma > ProizvodController.PragPoklon)
+            {
+                obracun.PoklonPoruka = ProizvodController.PorukaPoklon;
+            }
+            else
+            {
+                obracun.PoklonPoruka = string.Empty;
+            }
+
+            return obracun;
+        }
+
+        // Tuning 3: manje alokacija (lista sa unaprijed zadanim kapacitetom)
+        public static KorpaObracunViewModel PokreniAlgoritamObracuna4(List<StavkaKorpeViewModel> osnovnaKorpa)
+        {
+            var obracun = new KorpaObracunViewModel();
+            if (osnovnaKorpa == null)
+            {
+                return obracun;
+            }
+            obracun.Stavke = new List<StavkaKorpeViewModel>(osnovnaKorpa.Count);
+
+            double suma = 0;
+            foreach (var stavka in osnovnaKorpa)
+            {
+                if (stavka == null) continue;
+                int kolicina = stavka.Kolicina;
+                double cijena = stavka.Cijena;
+                if (kolicina <= 0 || cijena < 0) continue;
+
+                double faktor;
+                if (kolicina >= ProizvodController.PragPopust25) { stavka.PopustProcenat = 25; faktor = 0.75; }
+                else if (kolicina >= ProizvodController.PragPopust15) { stavka.PopustProcenat = 15; faktor = 0.85; }
+                else { stavka.PopustProcenat = 0; faktor = 1.0; }
+
+                obracun.Stavke.Add(stavka);
+                suma += cijena * kolicina * faktor;
+            }
+
+            if (suma > ProizvodController.PragPoklon)
+            {
+                obracun.PoklonPoruka = ProizvodController.PorukaPoklon;
+            }
+            else
+            {
+                obracun.PoklonPoruka = string.Empty;
+            }
+
+            return obracun;
+        }
     }
 }
