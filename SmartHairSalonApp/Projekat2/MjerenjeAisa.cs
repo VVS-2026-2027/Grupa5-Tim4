@@ -24,7 +24,7 @@ namespace SmartHairSalonApp.Projekat2
             i = 0; Mjerenje.Izmjeri("Parsiraj2", BrojPoziva, () => ParsirajVerzije.Parsiraj2(termini[i++ % termini.Length]));
             i = 0; Mjerenje.Izmjeri("Parsiraj3", BrojPoziva, () => ParsirajVerzije.Parsiraj3(termini[i++ % termini.Length]));
             i = 0; Mjerenje.Izmjeri("Parsiraj4", BrojPoziva, () => ParsirajVerzije.Parsiraj4(termini[i++ % termini.Length]));
-            // i = 0; Mjerenje.Izmjeri("Parsiraj5 (refaktoring)", BrojPoziva, () => ParsirajVerzije.Parsiraj5(termini[i++ % termini.Length]));
+            i = 0; Mjerenje.Izmjeri("Parsiraj5 (refaktoring)", BrojPoziva, () => ParsirajVerzije.Parsiraj5(termini[i++ % termini.Length]));
         }
     }
 }

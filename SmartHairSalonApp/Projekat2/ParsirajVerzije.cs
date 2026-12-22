@@ -183,6 +183,100 @@ namespace SmartHairSalonApp.Projekat2
             return rezultat;
         }
 
-        // ovdje u Koraku 4 dodaj Parsiraj5 (refaktoring)
+        // =====================================================================
+        // Parsiraj5 – REFAKTORING verzije Parsiraj4 (Korak 4)
+        // Ponasanje je isto kao u Parsiraj4, samo je kod podijeljen na male metode sa jasnim imenima:
+        //   ProcitajTermin         – izdvajanje metode (rucno citanje teksta)
+        //   ImaIspravneSeparatore  – slozen algoritam zamijenjen jednostavnijim (tabela pozicija)
+        //   JeIspravanDatum,
+        //   JeIspravnoVrijeme,
+        //   JeRadniDan,
+        //   JeURadnomVremenu       – slozeni uslovi premjesteni u bool metode sa jasnim imenom
+        //   konstante umjesto brojeva 18, 2, 5, 10, 13, 16, 60 – magicni broj u imenovanu konstantu
+        // =====================================================================
+        private const string ObrazacTermina = "00.00.0000 u 00:00";        // izgled ispravnog termina
+        private static readonly int[] PozicijeSeparatora = { 2, 5, 10, 11, 12, 15 };
+        private const int PozicijaDana = 0;
+        private const int PozicijaMjeseca = 3;
+        private const int PozicijaGodine = 6;
+        private const int PozicijaSata = 13;
+        private const int PozicijaMinute = 16;
+        private const int MinutaUSatu = 60;
+
+        public static DateTime? Parsiraj5(string termin)
+        {
+            DateTime? vrijeme = ProcitajTermin(termin);
+            if (vrijeme == null || !JeRadniDan(vrijeme.Value) || !JeURadnomVremenu(vrijeme.Value))
+            {
+                return null;
+            }
+
+            return vrijeme;
+        }
+
+        // Cita tekst "dd.MM.yyyy u HH:mm" i vraca datum, ili null ako tekst nije ispravan.
+        private static DateTime? ProcitajTermin(string termin)
+        {
+            if (string.IsNullOrWhiteSpace(termin))
+            {
+                return null;
+            }
+
+            string s = termin.Trim();
+            if (!ImaIspravneSeparatore(s))
+            {
+                return null;
+            }
+
+            int dan = Broj(s, PozicijaDana, 2);
+            int mjesec = Broj(s, PozicijaMjeseca, 2);
+            int godina = Broj(s, PozicijaGodine, 4);
+            int sat = Broj(s, PozicijaSata, 2);
+            int minuta = Broj(s, PozicijaMinute, 2);
+            if (!JeIspravanDatum(dan, mjesec, godina) || !JeIspravnoVrijeme(sat, minuta))
+            {
+                return null;
+            }
+
+            return new DateTime(godina, mjesec, dan, sat, minuta, 0);
+        }
+
+        // Tekst mora imati 18 znakova, a tacke, razmaci, "u" i dvotacka moraju biti na mjestu kao u obrascu.
+        private static bool ImaIspravneSeparatore(string s)
+        {
+            if (s.Length != ObrazacTermina.Length)
+            {
+                return false;
+            }
+
+            foreach (int pozicija in PozicijeSeparatora)
+            {
+                if (s[pozicija] != ObrazacTermina[pozicija])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool JeIspravanDatum(int dan, int mjesec, int godina) =>
+            mjesec >= 1 && mjesec <= 12 && godina >= 1 && dan >= 1 && dan <= DateTime.DaysInMonth(godina, mjesec);
+
+        private static bool JeIspravnoVrijeme(int sat, int minuta) =>
+            sat >= 0 && sat <= 23 && minuta >= 0 && minuta <= 59;
+
+        // Salon ne radi nedjeljom i na praznike.
+        private static bool JeRadniDan(DateTime vrijeme) =>
+            vrijeme.DayOfWeek != DayOfWeek.Sunday && !PrazniciKljucevi.Contains(vrijeme.Month * 100 + vrijeme.Day);
+
+        // Termin pocinje od 08:00, zavrsava do 20:00 i pocinje na pun sat ili pola sata.
+        private static bool JeURadnomVremenu(DateTime vrijeme)
+        {
+            int pocetakMin = vrijeme.Hour * MinutaUSatu + vrijeme.Minute;
+            return pocetakMin >= TerminServis.PocetakRadaMin
+                && pocetakMin + TerminServis.TrajanjeTerminaMin <= TerminServis.KrajRadaMin
+                && pocetakMin % TerminServis.KorakTerminaMin == 0;
+        }
     }
 }
