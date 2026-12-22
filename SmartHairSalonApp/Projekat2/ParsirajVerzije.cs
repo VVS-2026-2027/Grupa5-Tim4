@@ -14,6 +14,175 @@ namespace SmartHairSalonApp.Projekat2
     /// </summary>
     public static class ParsirajVerzije
     {
-        // ovdje dodaj Parsiraj2, pa Parsiraj3, Parsiraj4 i Parsiraj5
+        // =====================================================================
+        // Parsiraj2 – tehnika 1: manje posla u petlji (Minimizing the work inside loops)
+        // Izmjena: vrijeme.Day i vrijeme.Month se racunaju JEDNOM, prije petlje.
+        // U pocetnoj verziji se racunaju u svakom prolazu (6 puta), a svaki put
+        // se datum iznova izracunava iz broja tickova. U petlji se prvo poredi mjesec,
+        // jer se rjedje poklapa, pa se drugi uslov rjedje racuna.
+        // =====================================================================
+        public static DateTime? Parsiraj2(string termin)
+        {
+            if (string.IsNullOrWhiteSpace(termin))
+            {
+                return null;
+            }
+
+            bool ispravan = DateTime.TryParseExact(termin.Trim(), TerminServis.FormatTermina,
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime vrijeme);
+            if (!ispravan)
+            {
+                return null;
+            }
+
+            if (vrijeme.DayOfWeek == DayOfWeek.Sunday)
+            {
+                return null;
+            }
+
+            int dan = vrijeme.Day;          // NOVO: izracunato jednom
+            int mjesec = vrijeme.Month;     // NOVO: izracunato jednom
+            foreach (var praznik in TerminServis.Praznici)
+            {
+                if (mjesec == praznik.Mjesec && dan == praznik.Dan)
+                {
+                    return null;
+                }
+            }
+
+            int pocetakMin = vrijeme.Hour * 60 + vrijeme.Minute;
+            if (pocetakMin < TerminServis.PocetakRadaMin || pocetakMin + TerminServis.TrajanjeTerminaMin > TerminServis.KrajRadaMin)
+            {
+                return null;
+            }
+
+            if (pocetakMin % TerminServis.KorakTerminaMin != 0)
+            {
+                return null;
+            }
+
+            return vrijeme;
+        }
+
+        // =====================================================================
+        // Parsiraj3 – tehnika 2: tabela umjesto petlje (Substitute table lookups)
+        // Izmjena: praznici su unaprijed spremljeni u HashSet kao broj mjesec*100 + dan
+        // (npr. 25.11. = 1125). Umjesto petlje kroz 6 praznika ide jedna provjera Contains.
+        // Petlja i uslov && nestaju, pa V(G) pada sa 10 na 8.
+        // =====================================================================
+        private static readonly HashSet<int> PrazniciKljucevi = new() { 101, 102, 301, 501, 502, 1125 };
+
+        public static DateTime? Parsiraj3(string termin)
+        {
+            if (string.IsNullOrWhiteSpace(termin))
+            {
+                return null;
+            }
+
+            bool ispravan = DateTime.TryParseExact(termin.Trim(), TerminServis.FormatTermina,
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime vrijeme);
+            if (!ispravan)
+            {
+                return null;
+            }
+
+            if (vrijeme.DayOfWeek == DayOfWeek.Sunday)
+            {
+                return null;
+            }
+
+            int dan = vrijeme.Day;
+            int mjesec = vrijeme.Month;
+            if (PrazniciKljucevi.Contains(mjesec * 100 + dan))   // NOVO: umjesto petlje
+            {
+                return null;
+            }
+
+            int pocetakMin = vrijeme.Hour * 60 + vrijeme.Minute;
+            if (pocetakMin < TerminServis.PocetakRadaMin || pocetakMin + TerminServis.TrajanjeTerminaMin > TerminServis.KrajRadaMin)
+            {
+                return null;
+            }
+
+            if (pocetakMin % TerminServis.KorakTerminaMin != 0)
+            {
+                return null;
+            }
+
+            return vrijeme;
+        }
+
+        // =====================================================================
+        // Parsiraj4 – tehnika 3: oprez sa sistemskim rutinama (Be wary of system routines)
+        // Izmjena: DateTime.TryParseExact je opsta i spora metoda (podrzava mnogo formata i kultura).
+        // Nas format je uvijek isti, "dd.MM.yyyy u HH:mm" (18 znakova), pa se termin cita rucno:
+        // provjere se znakovi na fiksnim pozicijama i procitaju cifre. Brze je, ali ima vise uslova,
+        // pa je V(G) veci, a indeks odrzavanja manji. To se popravlja refaktoringom (Parsiraj5).
+        // =====================================================================
+        public static DateTime? Parsiraj4(string termin)
+        {
+            if (string.IsNullOrWhiteSpace(termin))
+            {
+                return null;
+            }
+
+            // NOVO: rucno citanje umjesto TryParseExact
+            string s = termin.Trim();
+            if (s.Length != 18 || s[2] != '.' || s[5] != '.' || s[10] != ' ' || s[11] != 'u' || s[12] != ' ' || s[15] != ':')
+            {
+                return null;
+            }
+
+            int dan = Broj(s, 0, 2), mjesec = Broj(s, 3, 2), godina = Broj(s, 6, 4);
+            int sat = Broj(s, 13, 2), minuta = Broj(s, 16, 2);
+            if (mjesec < 1 || mjesec > 12 || godina < 1 || dan < 1 || dan > DateTime.DaysInMonth(godina, mjesec)
+                || sat < 0 || sat > 23 || minuta < 0 || minuta > 59)
+            {
+                return null;
+            }
+
+            var vrijeme = new DateTime(godina, mjesec, dan, sat, minuta, 0);
+
+            if (vrijeme.DayOfWeek == DayOfWeek.Sunday)
+            {
+                return null;
+            }
+
+            if (PrazniciKljucevi.Contains(mjesec * 100 + dan))
+            {
+                return null;
+            }
+
+            int pocetakMin = sat * 60 + minuta;
+            if (pocetakMin < TerminServis.PocetakRadaMin || pocetakMin + TerminServis.TrajanjeTerminaMin > TerminServis.KrajRadaMin)
+            {
+                return null;
+            }
+
+            if (pocetakMin % TerminServis.KorakTerminaMin != 0)
+            {
+                return null;
+            }
+
+            return vrijeme;
+        }
+
+        // Pomocna metoda za Parsiraj4: broj od "duzina" cifara pocevsi od pozicije "od",
+        // ili -1 ako neki znak nije cifra.
+        private static int Broj(string s, int od, int duzina)
+        {
+            int rezultat = 0;
+            for (int i = od; i < od + duzina; i++)
+            {
+                if (s[i] < '0' || s[i] > '9')
+                {
+                    return -1;
+                }
+                rezultat = rezultat * 10 + (s[i] - '0');
+            }
+            return rezultat;
+        }
+
+        // ovdje u Koraku 4 dodaj Parsiraj5 (refaktoring)
     }
 }
