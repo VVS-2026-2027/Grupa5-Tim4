@@ -134,5 +134,65 @@ namespace SmartHairSalonApp.Projekat2
 
             return nedostaju;
         }
+        // Refaktoring verzije 4
+        public static List<string> NedostajuciProizvodi5(
+            List<StavkaKorpeViewModel> korpa, List<Proizvod> proizvodi)
+        {
+            var nedostaju = new List<string>();
+            if (korpa == null)
+            {
+                return nedostaju;
+            }
+
+            var trazenoPoProizvodu = SaberiPoProizvodu(korpa);
+            var stanje = NapraviIndeksStanja(proizvodi, trazenoPoProizvodu);
+
+            foreach (var stavka in korpa)
+            {
+                if (!JeIspravnaStavka(stavka))
+                {
+                    continue;
+                }
+
+                int trazeno = trazenoPoProizvodu[stavka.ProizvodId];
+                if (!stanje.TryGetValue(stavka.ProizvodId, out int naStanju) || trazeno > naStanju)
+                {
+                    nedostaju.Add(stavka.Naziv);
+                }
+            }
+
+            return nedostaju;
+        }
+
+        private static Dictionary<int, int> SaberiPoProizvodu(List<StavkaKorpeViewModel> korpa)
+        {
+            var zbir = new Dictionary<int, int>();
+            foreach (var stavkaKorpe in korpa)
+            {
+                if (stavkaKorpe == null) continue;
+                zbir.TryGetValue(stavkaKorpe.ProizvodId, out int dosad);
+                zbir[stavkaKorpe.ProizvodId] = dosad + stavkaKorpe.Kolicina;
+            }
+            return zbir;
+        }
+
+        private static Dictionary<int, int> NapraviIndeksStanja(
+            List<Proizvod> proizvodi, Dictionary<int, int> trazeni)
+        {
+            var stanje = new Dictionary<int, int>(trazeni.Count);
+            foreach (var proizvod in proizvodi)
+            {
+                if (trazeni.ContainsKey(proizvod.Id))
+                {
+                    stanje.TryAdd(proizvod.Id, proizvod.Kolicina);
+                }
+            }
+            return stanje;
+        }
+
+        private static bool JeIspravnaStavka(StavkaKorpeViewModel stavka)
+        {
+            return stavka != null && stavka.Kolicina > 0;
+        }
     }
 }

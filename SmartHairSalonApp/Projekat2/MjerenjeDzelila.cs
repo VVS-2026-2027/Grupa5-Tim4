@@ -4,7 +4,7 @@ using SmartHairSalonApp.Services;
 
 namespace SmartHairSalonApp.Projekat2
 {
-    /// <summary>Dzelila Hodzic – mjerenje verzija metode SkladisteServis.NedostajuciProizvodi.</summary>
+    
     public static class MjerenjeDzelila
     {
         private const int BrojPoziva = 10_000;
@@ -29,11 +29,11 @@ namespace SmartHairSalonApp.Projekat2
 
             Mjerenje.Izmjeri("Nedostajuci (pocetna)", BrojPoziva, () => SkladisteServis.NedostajuciProizvodi(korpa, proizvodi));
 
-            // Kad napravis novu verziju, obrisi // na pocetku njene linije:
+           
              Mjerenje.Izmjeri("Nedostajuci2", BrojPoziva, () => NedostajuciProizvodiVerzije.NedostajuciProizvodi2(korpa, proizvodi));
             Mjerenje.Izmjeri("Nedostajuci3", BrojPoziva, () => NedostajuciProizvodiVerzije.NedostajuciProizvodi3(korpa, proizvodi));
             Mjerenje.Izmjeri("Nedostajuci4", BrojPoziva, () => NedostajuciProizvodiVerzije.NedostajuciProizvodi4(korpa, proizvodi));
-            // Mjerenje.Izmjeri("Nedostajuci5 (refaktoring)", BrojPoziva, () => NedostajuciProizvodiVerzije.NedostajuciProizvodi5(korpa, proizvodi));
+            
         }
     }
 }

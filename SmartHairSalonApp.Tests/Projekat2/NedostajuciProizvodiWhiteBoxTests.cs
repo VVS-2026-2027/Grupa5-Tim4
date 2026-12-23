@@ -1,6 +1,7 @@
 using SmartHairSalonApp.Controllers;
 using SmartHairSalonApp.Models;
 using SmartHairSalonApp.Services;
+using SmartHairSalonApp.Projekat2;
 
 namespace SmartHairSalonApp.Tests.Projekat2
 {
@@ -73,5 +74,25 @@ namespace SmartHairSalonApp.Tests.Projekat2
         {
             S(2, "Gel", 1), S(2, "Gel", 1), S(2, "Gel", 1), S(2, "Gel", 1), S(2, "Gel", 1)
         });
+        // Provjera da tuning i refaktoring nisu promijenili ponasanje metode
+        [TestMethod]
+        public void SveVerzije_DajuIstiRezultat()
+        {
+            var korpa = new List<StavkaKorpeViewModel>
+            {
+                null, S(1, "Sampon", 2), S(1, "Sampon", 2), S(99, "Maska", 1), S(2, "Gel", 0)
+            };
+            var proizvodi = new List<Proizvod>
+            {
+                new Proizvod { Id = 1, Naziv = "Sampon", Kolicina = 3 },
+                new Proizvod { Id = 2, Naziv = "Gel", Kolicina = 5 }
+            };
+            var ocekivano = SkladisteServis.NedostajuciProizvodi(korpa, proizvodi);
+
+            CollectionAssert.AreEqual(ocekivano, NedostajuciProizvodiVerzije.NedostajuciProizvodi2(korpa, proizvodi));
+            CollectionAssert.AreEqual(ocekivano, NedostajuciProizvodiVerzije.NedostajuciProizvodi3(korpa, proizvodi));
+            CollectionAssert.AreEqual(ocekivano, NedostajuciProizvodiVerzije.NedostajuciProizvodi4(korpa, proizvodi));
+            CollectionAssert.AreEqual(ocekivano, NedostajuciProizvodiVerzije.NedostajuciProizvodi5(korpa, proizvodi));
+        }
     }
 }
