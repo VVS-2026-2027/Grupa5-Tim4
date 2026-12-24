@@ -135,7 +135,8 @@ Na kraju fajla su testovi `JeSlobodanVerzija_*` s `DataRow(2..5)`. Oni iste ulaz
 
 ![Testovi prolaze](slike/fatima_testovi.png)
 
-<!-- SLIKA: Code Coverage za JeSlobodan (fatima_coverage.png) – dodati -->
+Pokrivenost je izmjerena alatom Fine Code Coverage nakon pokretanja svih 321 testa. Klasa `TerminServis`, u kojoj je `JeSlobodan`, ima **100%** pokrivenih linija (56/56) i **100%** pokrivenih grana (36/36). Klasa `JeSlobodanVerzije` (verzije iz poglavlja 4 i 5) ima 94,5% linija i 88% grana. Te verzije provjeravaju samo testovi `JeSlobodanVerzija_*`, koji služe da potvrde isto ponašanje, a ne da pokriju svaku granu.
+
 ![Code Coverage](slike/fatima_coverage.png)
 
 ## 4. Code tuning
@@ -244,15 +245,14 @@ U Debug buildu JeSlobodan5 je oko 35% sporija od JeSlobodan4. U svakom prolazu k
 
 | Verzija | početna | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| Release (ms) | 2.543 | 551 | 291 | 141 | **120** |
+| Release (ms) | 1.035 | 371 | 227 | 50 | **47** |
 
 U Release buildu se pomoćne metode ugrađuju, pa je JeSlobodan5 najbrža od svih verzija. Refaktoring zato u stvarnoj aplikaciji ne košta brzinu.
 
-<!-- SLIKA (opcionalno): Release mjerenje (fatima_mjerenje_release.png) – dodati -->
 ![Mjerenje – Release](slike/fatima_mjerenje_release.png)
 
 ## 6. Zaključak
 
 Metodu `TerminServis.JeSlobodan` sam proširila tako da prepoznaje i djelimično preklapanje termina, a ne samo tačno isto vrijeme. Uz to preskače odbijene, nevažeće i prazne rezervacije, pa je V(G) porastao sa 3 na 9. Formula broja odluka, formula E − N + 2 i broj regija na grafu daju isti rezultat. Testovima su pokrivene sve primjenjive white box tehnike i svih 9 osnovnih puteva. Petlja bez prolaza i neke kombinacije uslova se ne mogu izvesti, zbog provjere prazne liste i short-circuit evaluacije.
 
-Mjerenje je pokazalo da skoro sve vrijeme troši parsiranje teksta termina. Zato je najviše pomogla tehnika koja parsiranje izbjegava kad nije potrebno (3,6 puta brže), a keširanje i `stackalloc` su dodali brzinu i uklonili alokacije. Cijena je bila veći CC (11) i manje čitljiv kod. Refaktoringom je glavna metoda spuštena na CC 6. U Debug buildu je izgubila dio brzine, ali je u Release buildu najbrža verzija. Iz ovoga zaključujem da se prije optimizacije treba izmjeriti gdje se troši vrijeme, a nakon optimizacije kod treba refaktoringom vratiti u čitljiv oblik.
+Mjerenje je pokazalo da skoro sve vrijeme troši parsiranje teksta termina. Zato je najviše pomogla tehnika koja parsiranje izbjegava kad nije potrebno (3,6 puta brže), a keširanje i `stackalloc` su dodali brzinu i uklonili alokacije. Cijena je bila veći CC (11) i manje čitljiv kod. Refaktoringom je glavna metoda spuštena na CC 6. U Debug buildu je izgubila dio brzine, ali je u Release buildu najbrža verzija (47 ms prema 50 ms za verziju 4). Iz ovoga zaključujem da se prije optimizacije treba izmjeriti gdje se troši vrijeme, a nakon optimizacije kod treba refaktoringom vratiti u čitljiv oblik.
