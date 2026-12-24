@@ -104,12 +104,11 @@ Osnovni (bazni) putevi:
 
 Put u kojem petlja ima 0 prolaza (1-2-3-5-12-13) se ne može izvesti: prazna lista izlazi već na D2 i do petlje ne dolazi. Zato je deveti put P9, sa dva prolaza kroz petlju.
 
-<!-- SLIKA: Code Metrics za početnu JeSlobodan (fatima_codemetrics_original.png) – dodati -->
-![Code Metrics – početna metoda](slike/fatima_codemetrics_original.png)
+![Code Metrics – početna metoda](slike/fatima_codemetrics.png)
 
-- Code Metrics (Visual Studio): ciklomatska kompleksnost = …, indeks održavanja = …, linije koda = …, coupling = …
-- Poređenje ručnog izračuna i Code Metrics alata: …
-- Diskusija kvaliteta koda: V(G) = 9 je ispod granice od 10, pa je metoda još pregledna. Ipak, za pokrivanje svih osnovnih puteva treba najmanje 9 testova. Najviše kompleksnosti dolazi od četiri `continue` izlaza unutar petlje: svaki je zaseban razlog da se rezervacija preskoči, a sva četiri su napisana jedan ispod drugog. …
+- Code Metrics (Visual Studio): ciklomatska kompleksnost = 9, indeks održavanja = 57, linije koda = 39 (izvršnih 14), class coupling = 7.
+- Poređenje ručnog izračuna i Code Metrics alata: alat daje isti CC kao ručni izračun (9). I alat računa svaki jednostavni uslov u `||` kao posebnu odluku, a `foreach` kao jednu. `ZauzimaTermin` alat prikazuje odvojeno, sa CC 2, pa ni on taj `||` ne pripisuje metodi `JeSlobodan`.
+- Diskusija kvaliteta koda: V(G) = 9 je ispod granice od 10, pa je metoda još pregledna. Ipak, za pokrivanje svih osnovnih puteva treba najmanje 9 testova. Najviše kompleksnosti dolazi od četiri `continue` izlaza unutar petlje: svaki je zaseban razlog da se rezervacija preskoči, a sva četiri su napisana jedan ispod drugog. Indeks održavanja 57 je u zelenom opsegu (20–100), dakle metoda je lako održiva, ali je primjetno niži od jednostavnih metoda u istoj klasi (npr. `ZauzimaTermin` ima 91). Coupling 7 znači da metoda zavisi od 7 drugih tipova (lista, model `Rezervacija`, `DateTime`, status rezervacije i drugi), što je umjereno za metodu ove veličine.
 
 ## 3. White box testiranje
 
@@ -145,10 +144,10 @@ Mjerenje: `dotnet run --project SmartHairSalonApp -- mjerenje fatima`, Debug bui
 
 | Verzija | Tehnika | Vrijeme (ms) | Memorija (KB) | CC | MI |
 |---|---|---|---|---|---|
-| JeSlobodan (početna) | – | 3.237 | 0 | 9 | … |
-| JeSlobodan2 | Redoslijed provjera po učestalosti (Order tests by frequency) | 900 | 4.687 | 11 | … |
-| JeSlobodan3 | Keširanje (Use caching) | 689 | 4.687 | 11 | … |
-| JeSlobodan4 | Bez alokacije na heapu (`stackalloc` / `Span`) | 707 | 0 | 11 | … |
+| JeSlobodan (početna) | – | 3.237 | 0 | 9 | 57 |
+| JeSlobodan2 | Redoslijed provjera po učestalosti (Order tests by frequency) | 900 | 4.687 | 11 | 53 |
+| JeSlobodan3 | Keširanje (Use caching) | 689 | 4.687 | 11 | 53 |
+| JeSlobodan4 | Bez alokacije na heapu (`stackalloc` / `Span`) | 707 | 0 | 11 | 52 |
 
 Sva tri pokretanja (ms):
 
@@ -169,7 +168,7 @@ Sva tri pokretanja (ms):
 
 ![Mjerenje](slike/fatima_mjerenje.png)
 
-**McCabe i MI kroz tuning.** Sve tri nove verzije imaju CC 11 umjesto 9, jer je dodan `if` sa dva uslova (`ZeljeniTermin == null || !StartsWith(...)`). Metoda je ukupno oko 4,6 puta brža i ne alocira memoriju, ali je teža za čitanje: pojavili su se `Span`, `stackalloc` i keš, za koje čitalac mora znati zašto postoje. Indeks održavanja (MI) iz Code Metrics: …
+**McCabe i MI kroz tuning.** Sve tri nove verzije imaju CC 11 umjesto 9, jer je dodan `if` sa dva uslova (`ZeljeniTermin == null || !StartsWith(...)`). Metoda je ukupno oko 4,6 puta brža i ne alocira memoriju, ali je teža za čitanje: pojavili su se `Span`, `stackalloc` i keš, za koje čitalac mora znati zašto postoje. To pokazuje i indeks održavanja iz Code Metrics: pao je sa 57 na 53 (verzije 2 i 3), pa na 52 (verzija 4). Svaka tehnika je dodala brzinu, a oduzela malo čitljivosti. Linije koda su porasle sa 39 na 46, 41 i 47.
 
 ## 5. Refaktoring
 
@@ -224,11 +223,15 @@ Code Metrics (Visual Studio):
 
 | Verzija | CC | MI | Linije koda |
 |---|---|---|---|
-| JeSlobodan4 (prije refaktoringa) | … | … | … |
-| JeSlobodan5 (poslije refaktoringa) | … | … | … |
+| JeSlobodan4 (prije refaktoringa) | 11 | 52 | 47 |
+| JeSlobodan5 (poslije refaktoringa) | 6 | 60 | 30 |
+| JeRelevantna | 3 | 88 | 5 |
+| JeIstogDana | 2 | 88 | 4 |
+| SePreklapa | 2 | 88 | 4 |
 
-<!-- SLIKA: Code Metrics finalno stanje (fatima_codemetrics.png) – dodati -->
-![Code Metrics – poslije refaktoringa](slike/fatima_codemetrics.png)
+Code Metrics potvrđuje ručni izračun CC za sve četiri metode. Glavna metoda je dobila 8 poena MI (sa 52 na 60) i ima 17 linija manje, a sve tri pomoćne metode imaju MI 88. Class coupling je pao sa 16 na 11, jer je dio rada sa tipovima (računanje razlike, provjera statusa) prebačen u pomoćne metode.
+
+![Code Metrics – poslije refaktoringa](slike/fatima_codemetrics_refaktoring.png)
 
 Vrijeme poslije refaktoringa (Debug, 100.000 poziva):
 
