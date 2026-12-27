@@ -174,5 +174,38 @@ namespace SmartHairSalonApp.Tests.Projekat2
                 Assert.AreEqual(ocekivano.PoklonPoruka, r.PoklonPoruka);
             }
         }
+        // White box: obuhvat odluka za verzije 2-5, rezultat isti kao kod pocetne metode
+        [TestMethod]
+        public void Verzije_SveGrane_IsteKaoPocetna()
+        {
+            System.Func<List<StavkaKorpeViewModel>, KorpaObracunViewModel>[] verzije =
+            {
+                ObracunVerzije.PokreniAlgoritamObracuna2,
+                ObracunVerzije.PokreniAlgoritamObracuna3,
+                ObracunVerzije.PokreniAlgoritamObracuna4,
+                ObracunVerzije.PokreniAlgoritamObracuna5
+            };
+            System.Func<List<StavkaKorpeViewModel>>[] ulazi =
+            {
+                () => null,
+                () => new() { null, WbStavka(0), WbStavka(1, -5), WbStavka(1), WbStavka(3), WbStavka(10) },
+                () => new() { WbStavka(3, 60) }
+            };
+
+            foreach (var ulaz in ulazi)
+            {
+                var ocekivano = ProizvodController.PokreniAlgoritamObracuna(ulaz());
+                foreach (var verzija in verzije)
+                {
+                    var r = verzija(ulaz());
+                    Assert.AreEqual(ocekivano.Stavke.Count, r.Stavke.Count);
+                    Assert.AreEqual(ocekivano.PoklonPoruka, r.PoklonPoruka);
+                    for (int i = 0; i < r.Stavke.Count; i++)
+                    {
+                        Assert.AreEqual(ocekivano.Stavke[i].PopustProcenat, r.Stavke[i].PopustProcenat);
+                    }
+                }
+            }
+        }
              }
 }
