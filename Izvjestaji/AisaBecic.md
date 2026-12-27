@@ -1,25 +1,26 @@
-# Aiša Bečić – Projektni zadatak, II dio
+# Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
 
-VVS 2026/2027, Grupa 5, Tim 4
+* **Ime i prezime studenta:** Aiša Bečić
+* **Broj indeksa:** 19511
+* **Tim / Grupa:** Grupa 5, Tim 4
+* **Analizirana metoda:** `TerminServis.Parsiraj()`
 
-**Odabrana metoda:** `TerminServis.Parsiraj` (fajl `SmartHairSalonApp/Services/TerminServis.cs`)
+---
 
-## 1. Odabrana metoda i proširenje
+## 0. Proširenje metode
 
-**Zašto baš ova metoda.** `Parsiraj` sam napisala u 1. dijelu projekta, u TDD ciklusu 3 (provjera termina rezervacije), pa je poznajem najbolje. Spec traži metodu sa V(G) najmanje 7, sa if iskazima, petljama i računanjem. Najkompleksnije metode u aplikaciji (`RezervacijaController.Edit` i `ProizvodController.OznaciSveKaoProcitane`, V(G) oko 10) nemaju ni petlje ni računanje i rade sa bazom podataka. Takve metode se ne mogu pozvati milion puta za mjerenje vremena i memorije. Zato sam izabrala metodu bez baze i proširila je, što spec dozvoljava uz obrazloženje.
+**Razlog odabira.** Metodu `Parsiraj` sam napisala kroz TDD ciklus 3 u 1. dijelu projekta, pa je dobro poznajem. Ne zavisi od baze podataka, pa se može pozvati veliki broj puta za mjerenje vremena i memorije. Najkompleksnije metode aplikacije (`RezervacijaController.Edit`, `OznaciSveKaoProcitane`) nemaju petlje ni računanje i rade sa bazom, pa nisu pogodne.
 
-**Početna metoda (iz 1. dijela)** je imala V(G) = 3: provjeravala je samo da li je tekst prazan i da li je u formatu `dd.MM.yyyy u HH:mm`. Zato je prihvatala i termin u nedjelju u 03:00.
+**Kakva je bila prije.** Početna metoda je imala V(G) = 3: provjeravala je samo da li je tekst prazan i da li je u formatu `dd.MM.yyyy u HH:mm`. Zato je prihvatala i termin u nedjelju u 03:00.
 
-**Šta je prošireno i zašto.** Termin sada mora biti i u radno vrijeme salona, inače metoda vraća `null`:
+**Šta sam dodala.** Termin sada mora biti i u radno vrijeme salona, inače metoda vraća `null`:
 
 - nedjeljom salon ne radi,
 - na državne praznike BiH (1. i 2. 1., 1. 3., 1. i 2. 5., 25. 11.) salon ne radi; praznici su u nizu `Praznici` i provjeravaju se **petljom**,
-- termin počinje najranije u 08:00 i mora završiti do 20:00, jer jedan termin traje 60 minuta (**računanje** `pocetakMin = sat * 60 + minuta`),
+- termin počinje najranije u 08:00 i mora završiti do 20:00, jer traje 60 minuta (**računanje** `pocetakMin = sat * 60 + minuta`),
 - termin počinje na pun sat ili pola sata (**računanje** `pocetakMin % 30`).
 
-Svih 248 testova iz 1. dijela i dalje prolazi, jer su njihovi termini bili ispravni radni dani u radno vrijeme.
-
-Konstante koje metoda koristi:
+Svih 248 testova iz 1. dijela i dalje prolazi. Konstante koje metoda koristi:
 
 ```csharp
 // Projekat 2 (prosirenje): pravila radnog vremena salona
@@ -35,43 +36,43 @@ public static readonly (int Dan, int Mjesec)[] Praznici =
 };
 ```
 
-Kod metode nakon proširenja:
+Proširena metoda (oznake D1–D9 su odluke iz poglavlja 1):
 
 ```csharp
 public static DateTime? Parsiraj(string termin)
 {
-    if (string.IsNullOrWhiteSpace(termin))
+    if (string.IsNullOrWhiteSpace(termin))                       // D1
     {
         return null;
     }
 
     bool ispravan = DateTime.TryParseExact(termin.Trim(), FormatTermina,
         CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime vrijeme);
-    if (!ispravan)
+    if (!ispravan)                                                // D2
     {
         return null;
     }
 
-    if (vrijeme.DayOfWeek == DayOfWeek.Sunday)
+    if (vrijeme.DayOfWeek == DayOfWeek.Sunday)                    // D3
     {
         return null;
     }
 
-    foreach (var praznik in Praznici)
+    foreach (var praznik in Praznici)                             // D4
     {
-        if (vrijeme.Day == praznik.Dan && vrijeme.Month == praznik.Mjesec)
+        if (vrijeme.Day == praznik.Dan && vrijeme.Month == praznik.Mjesec)   // D5, D6
         {
             return null;
         }
     }
 
     int pocetakMin = vrijeme.Hour * 60 + vrijeme.Minute;
-    if (pocetakMin < PocetakRadaMin || pocetakMin + TrajanjeTerminaMin > KrajRadaMin)
+    if (pocetakMin < PocetakRadaMin || pocetakMin + TrajanjeTerminaMin > KrajRadaMin)   // D7, D8
     {
         return null;
     }
 
-    if (pocetakMin % KorakTerminaMin != 0)
+    if (pocetakMin % KorakTerminaMin != 0)                        // D9
     {
         return null;
     }
@@ -80,137 +81,179 @@ public static DateTime? Parsiraj(string termin)
 }
 ```
 
-## 2. McCabe metrika i kontrolni graf
+## 1. McCabe metrika i kontrolni graf
 
-Odluke u kodu (svaki jednostavni uslov je posebna odluka):
+**Početni Git commit hash (baseline):** 12ec9d4
 
-| Oznaka | Uslov u kodu |
+### 1.1. Poređenje ručnog proračuna i IDE alata
+
+| Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
+| :--- | :---: | :---: | :--- |
+| **Ciklomatska kompleksnost ($V(G)$)** | 10 | 10 | Identično |
+| **Broj linija koda (LOC)** | - | 45 (izvršnih 16) | - |
+| **Indeks održavanja (MI)** | - | 54 | - |
+| **Dubina nasljeđivanja / Coupling** | - | Coupling 8 | Dubina nasljeđivanja se ne računa za metodu |
+
+Ručni proračun: E − N + 2 = 25 − 17 + 2 = 10; broj odluka + 1 = 9 + 1 = 10; broj regija = 10.
+
+| Oznaka | Odluka |
 |---|---|
 | D1 | `string.IsNullOrWhiteSpace(termin)` |
 | D2 | `!ispravan` |
 | D3 | `vrijeme.DayOfWeek == DayOfWeek.Sunday` |
 | D4 | `foreach (var praznik in Praznici)` |
-| D5 | `vrijeme.Day == praznik.Dan` |
-| D6 | `vrijeme.Month == praznik.Mjesec` |
-| D7 | `pocetakMin < PocetakRadaMin` |
-| D8 | `pocetakMin + TrajanjeTerminaMin > KrajRadaMin` |
+| D5, D6 | `vrijeme.Day == praznik.Dan`, `vrijeme.Month == praznik.Mjesec` |
+| D7, D8 | `pocetakMin < PocetakRadaMin`, `pocetakMin + TrajanjeTerminaMin > KrajRadaMin` |
 | D9 | `pocetakMin % KorakTerminaMin != 0` |
 
-- V(G) = broj odluka + 1 = 9 + 1 = **10**
-- V(G) = E − N + 2 = 25 − 17 + 2 = **10** (E = 25 grana, N = 17 čvorova)
-- Broj regija na grafu = **10**
+### 1.2. Kontrolni graf i IDE Code Metrics
 
-Sva tri načina daju isti rezultat. Uslovi sa `&&` (D5, D6) i `||` (D7, D8) su na grafu rastavljeni na po dva čvora, jer je svaki jednostavni uslov posebna odluka.
+* **Rukom nacrtan kontrolni graf (CFG):**
 
-![Kontrolni graf](slike/aisa_graf.png)
+![Kontrolni graf](../dodatak_izvjestaju/aisa_becic/aisa_graf.png)
 
-- Code Metrics (Visual Studio): ciklomatska kompleksnost = …, indeks održavanja = …, linije koda = …
-- Poređenje ručnog izračuna i Code Metrics alata: …
-- Diskusija kvaliteta koda kroz metrike: V(G) = 10 je na granici koju McCabe preporučuje kao gornju za jednu metodu. Metoda je još razumljiva, jer su sve odluke jedna ispod druge i svaka odmah vraća `null`. Ali svaka nova provjera bi je gurnula preko granice, pa bi je tada trebalo podijeliti na manje metode. …
+* **Screenshot IDE Code Metrics alata:**
 
-## 3. White box testiranje
+![Code Metrics prije](../dodatak_izvjestaju/aisa_becic/aisa_metrics_prije.png)
 
-Testovi su u `SmartHairSalonApp.Tests/Projekat2/ParsirajWhiteBoxTests.cs` (14 testova). Iznad svakog testa je komentar sa tehnikom i odlukom koja se testira.
+* **Raspisane putanje u kontrolom grafu:**
 
-| Tehnika | Testovi (slučajevi) |
+Petlja ima stalno 6 prolaza (niz od 6 praznika), pa je naveden skup od V(G) = 10 nezavisnih puteva. Zapis `[7 -> 8]×6` znači 6 prolaza petlje u kojima se dan ne poklapa ni sa jednim praznikom.
+
+| Put | Čvorovi |
 |---|---|
-| Obuhvat iskaza | PrazanTekst, TekstNijeUFormatu, Nedjelja, NovaGodina, PrijeOtvaranja, NijeNaPunSatIliPola, IspravanTermin (svih 7 `return` iskaza) |
-| Obuhvat odluka (grana) | sve iznad + ZavrsavaPoslijeZatvaranja (D8 tačno), PrviTerminUDan i ZadnjiTerminUDan (D7 i D8 netačno na granici) |
-| Obuhvat uslova | TerminJeNull i PrazanTekst (D1); DanSePoklapaAMjesecNe i NovaGodina (D5, D6); PrijeOtvaranja i ZavrsavaPoslijeZatvaranja (D7, D8) |
-| Obuhvat odluka i uslova | kombinacija gornja dva reda: svaka odluka i svaki uslov su bili i tačni i netačni |
-| Obuhvat višestrukih uslova | D5 i D6: (T,T) NovaGodina, (T,F) DanSePoklapaAMjesecNe, (F,–) IspravanTermin. D7 i D8: (T,–) PrijeOtvaranja, (F,T) ZavrsavaPoslijeZatvaranja, (F,F) IspravanTermin |
-| Obuhvat petlji | izlaz u 1. prolazu: NovaGodina (01.01.); izlaz u sredini: PraznikRada (01.05., 4. prolaz); izlaz u zadnjem prolazu: DanDrzavnosti (25.11., 6. prolaz); svih 6 prolaza bez izlaza: IspravanTermin |
-| Obuhvat osnovnih (baznih) puteva | 10 puteva = V(G): PrazanTekst, TekstNijeUFormatu, Nedjelja, NovaGodina, DanSePoklapaAMjesecNe, DanDrzavnosti, PrijeOtvaranja, ZavrsavaPoslijeZatvaranja, NijeNaPunSatIliPola, IspravanTermin |
+| P1 | 1 → 2 → 17 |
+| P2 | 1 → 3 → 4 → 17 |
+| P3 | 1 → 3 → 5 → 6 → 17 |
+| P4 | 1 → 3 → 5 → 7 → 8 → 9 → 10 → 17 |
+| P5 | 1 → 3 → 5 → 7 → 8 → 9 → 7 → 8 → 7 → 8 → 9 → 7 → 8 → 9 → 7 → 8 → 7 → 8 → 7 → 11 → 12 → 14 → 16 → 17 |
+| P6 | 1 → 3 → 5 → [7 → 8]×5 → 7 → 8 → 9 → 10 → 17 |
+| P7 | 1 → 3 → 5 → [7 → 8]×6 → 7 → 11 → 13 → 17 |
+| P8 | 1 → 3 → 5 → [7 → 8]×6 → 7 → 11 → 12 → 13 → 17 |
+| P9 | 1 → 3 → 5 → [7 → 8]×6 → 7 → 11 → 12 → 14 → 15 → 17 |
+| P10 | 1 → 3 → 5 → [7 → 8]×6 → 7 → 11 → 12 → 14 → 16 → 17 |
 
-Neprimjenjive tehnike ili kombinacije i zašto:
+Put 7 → 11 bez ijednog prolaza petlje nije moguć, jer niz `Praznici` uvijek ima 6 elemenata.
 
-- **Petlja sa 0 prolaza** nije moguća, jer niz `Praznici` uvijek ima 6 elemenata (konstantan je).
-- **Kombinacije (F,T) za `&&` i (T,T) za `||`** se ne izvršavaju, jer C# koristi kratko spajanje (short-circuit): kod `&&` se drugi uslov ne računa ako je prvi netačan, a kod `||` ako je prvi tačan. Zato višestruki uslovi imaju 3, a ne 4 kombinacije.
+### 1.3. Diskusija kvaliteta koda
 
-![Testovi prolaze](slike/aisa_testovi.png)
+V(G) = 10 je na granici koju McCabe preporučuje za jednu metodu, pa je za osnovne puteve potrebno 10 testnih slučajeva. MI = 54 je u zelenom rasponu, ali ga snižavaju broj odluka i dužina metode (45 linija). Metoda je dobro testabilna jer je statička, ne koristi bazu i rezultat zavisi samo od ulaznog teksta.
 
-## 4. Code tuning
+## 2. White-box testiranje
 
-Mjerenje: `dotnet run --project SmartHairSalonApp -- mjerenje aisa`, Debug, 1.000.000 poziva, srednja vrijednost od 3 pokretanja.
+**Git commit hash sa implementiranim testovima:** e9ca9dc
 
-| Verzija | Tehnika | Vrijeme (ms) | Memorija (KB) | CC | MI |
-|---|---|---|---|---|---|
-| Parsiraj (početna) | – | 246 | 0 | 10 | |
-| Parsiraj2 | Manje posla u petlji (Minimizing the work inside loops) | 217 | 0 | 10 | |
-| Parsiraj3 | Tabela umjesto petlje (Substitute table lookups) | 160 | 0 | 8 | |
-| Parsiraj4 | Oprez sa sistemskim rutinama (Be wary of system routines) | 93 | 0 | 23 | |
+### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
 
-Pojedinačna mjerenja (ms):
+Testovi su u fajlu `SmartHairSalonApp.Tests/Projekat2/ParsirajWhiteBoxTests.cs`. U tabeli je izostavljen prefiks `Parsiraj_` iz naziva testova.
 
-| Verzija | 1. | 2. | 3. |
+| Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) |Naziv unit test metoda u kodu |
+| :--- | :---: | :--- | :---: |
+| **Statement coverage** | Da | / | PrazanTekst_VracaNull, TekstNijeUFormatu_VracaNull, Nedjelja_VracaNull, NovaGodina_VracaNull, PrijeOtvaranja_VracaNull, NijeNaPunSatIliPola_VracaNull, IspravanTermin_VracaDatumIVrijeme |
+| **Branch (Decision) coverage** | Da | / | sve iznad + ZavrsavaPoslijeZatvaranja_VracaNull, PrviTerminUDan_VracaDatumIVrijeme, ZadnjiTerminUDan_VracaDatumIVrijeme |
+| **Condition coverage** | Da | Primijenjeno na D1, D5/D6 i D7/D8 | TerminJeNull_VracaNull, PrazanTekst_VracaNull, DanSePoklapaAMjesecNe_VracaDatumIVrijeme, NovaGodina_VracaNull, PrijeOtvaranja_VracaNull, ZavrsavaPoslijeZatvaranja_VracaNull, IspravanTermin_VracaDatumIVrijeme |
+| **MCDC coverage** | Da | Kombinacije koje kratkospojna evaluacija (&& i \|\|) preskače nisu izvodive | D5/D6: NovaGodina (T,T), DanSePoklapaAMjesecNe (T,F), IspravanTermin (F,–). D7/D8: PrijeOtvaranja (T,–), ZavrsavaPoslijeZatvaranja (F,T), IspravanTermin (F,F) |
+| **Loop coverage** | Da | Niz ima stalno 6 praznika, pa 0 prolaza nije moguće | NovaGodina (izlaz u 1. prolazu), PraznikRada_VracaNull (4. prolaz), DanDrzavnosti_VracaNull (6. prolaz), IspravanTermin (svih 6 prolaza) |
+| **Data flow coverage** | Da | Pokriveni svi def-use parovi za `termin`, `ispravan`, `vrijeme`, `praznik` i `pocetakMin` | TekstNijeUFormatu (`ispravan`), Nedjelja i NovaGodina (`vrijeme`, `praznik`), PrijeOtvaranja, ZavrsavaPoslijeZatvaranja, NijeNaPunSatIliPola (`pocetakMin`), IspravanTermin (`vrijeme` u `return`) |
+| **Path coverage** | Da (osnovni putevi) | Potpuna pokrivenost puteva nije praktična zbog petlje; pokriveno svih 10 osnovnih puteva | TC-01, TC-03, TC-04, TC-05, TC-12, TC-14, TC-06, TC-07, TC-08, TC-09 |
+
+### 2.2. Dizajnirani testni slučajevi (Pregled)
+
+| ID testa | Naziv unit test metode u kodu | Ulazni parametri | Očekivani izlaz / ponašanje | Koju granu / putanju pokriva (čvorovi sa CFG-a) |
+| :--- | :--- | :--- | :--- | :--- |
+| **TC-01** | `Parsiraj_PrazanTekst_VracaNull` | `""` | `null` | `1 -> 2 -> 17` (P1) |
+| **TC-02** | `Parsiraj_TerminJeNull_VracaNull` | `null` | `null` | `1 -> 2 -> 17` (P1) |
+| **TC-03** | `Parsiraj_TekstNijeUFormatu_VracaNull` | `"abc"` | `null` | `1 -> 3 -> 4 -> 17` (P2) |
+| **TC-04** | `Parsiraj_Nedjelja_VracaNull` | `"14.06.2026 u 10:00"` | `null` | `1 -> 3 -> 5 -> 6 -> 17` (P3) |
+| **TC-05** | `Parsiraj_NovaGodina_VracaNull` | `"01.01.2027 u 10:00"` | `null` | `1 -> 3 -> 5 -> 7 -> 8 -> 9 -> 10 -> 17` (P4) |
+| **TC-06** | `Parsiraj_PrijeOtvaranja_VracaNull` | `"15.06.2026 u 07:30"` | `null` | `1 -> 3 -> 5 -> [7 -> 8]×6 -> 7 -> 11 -> 13 -> 17` (P7) |
+| **TC-07** | `Parsiraj_ZavrsavaPoslijeZatvaranja_VracaNull` | `"15.06.2026 u 19:30"` | `null` | `1 -> 3 -> 5 -> [7 -> 8]×6 -> 7 -> 11 -> 12 -> 13 -> 17` (P8) |
+| **TC-08** | `Parsiraj_NijeNaPunSatIliPola_VracaNull` | `"15.06.2026 u 14:15"` | `null` | `1 -> 3 -> 5 -> [7 -> 8]×6 -> 7 -> 11 -> 12 -> 14 -> 15 -> 17` (P9) |
+| **TC-09** | `Parsiraj_IspravanTermin_VracaDatumIVrijeme` | `"15.06.2026 u 14:00"` | `15.06.2026 14:00` | `1 -> 3 -> 5 -> [7 -> 8]×6 -> 7 -> 11 -> 12 -> 14 -> 16 -> 17` (P10) |
+| **TC-10** | `Parsiraj_PrviTerminUDan_VracaDatumIVrijeme` | `"15.06.2026 u 08:00"` | `15.06.2026 08:00` | kao P10, D7 netačno na granici |
+| **TC-11** | `Parsiraj_ZadnjiTerminUDan_VracaDatumIVrijeme` | `"15.06.2026 u 19:00"` | `15.06.2026 19:00` | kao P10, D8 netačno na granici |
+| **TC-12** | `Parsiraj_DanSePoklapaAMjesecNe_VracaDatumIVrijeme` | `"01.06.2026 u 10:00"` | `01.06.2026 10:00` | P5 (D5 tačno, D6 netačno) |
+| **TC-13** | `Parsiraj_PraznikRada_VracaNull` | `"01.05.2026 u 10:00"` | `null` | `1 -> 3 -> 5 -> 7 -> 8 -> 9 -> 7 -> 8 -> 7 -> 8 -> 9 -> 7 -> 8 -> 9 -> 10 -> 17` |
+| **TC-14** | `Parsiraj_DanDrzavnosti_VracaNull` | `"25.11.2026 u 10:00"` | `null` | P6 (izlaz u 6. prolazu) |
+
+Zapis `[7 -> 8]×6` znači 6 prolaza petlje u kojima se dan ne poklapa ni sa jednim praznikom.
+
+Test `SveVerzije_DajuIstiRezultatKaoPocetna` (21 ulaz) dodatno provjerava da `Parsiraj2`–`Parsiraj5` vraćaju isti rezultat kao početna metoda.
+
+### 2.3. Dokaz izvršavanja i pokrivenosti
+
+Svih 14 white box testova prolazi, zajedno sa svim testovima iz 1. dijela. Prema Fine Code Coverage, klasa `TerminServis`, u kojoj je metoda `Parsiraj`, ima 100% pokrivenost linija (56/56) i 100% pokrivenost grana (36/36).
+
+**Screenshot Test Runner-a i Code Coverage alata:**
+
+![Testovi](../dodatak_izvjestaju/aisa_becic/aisa_testovi.png)
+
+![Code Coverage](../dodatak_izvjestaju/aisa_becic/aisa_coverage.png)
+
+## 3. Code Tuning (Optimizacija performansi)
+
+**Alat korišten za mjerenje:** vlastita funkcija `Mjerenje.Izmjeri` (Stopwatch i `GC.GetAllocatedBytesForCurrentThread`), 1.000.000 poziva po verziji, Debug; prikazana je srednja vrijednost od 3 pokretanja.
+
+### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
+
+| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: |
+| **0. Baseline (prije tuninga)** | 12ec9d4 | Početno stanje metode | 246 ms | 0 KB | 10 | 54 |
+| **1. Manje posla u petlji** | 1468869 | `vrijeme.Day` i `vrijeme.Month` se računaju jednom prije petlje, a ne u svakom od 6 prolaza. | 217 ms | 0 KB | 10 | 53 |
+| **2. Tabela umjesto petlje** | 1468869 | Petlja kroz praznike zamijenjena je provjerom u `HashSet<int>` (ključ mjesec·100 + dan). | 160 ms | 0 KB | 8 | 54 |
+| **3. Oprez sa sistemskim rutinama** | 1468869 | `DateTime.TryParseExact` zamijenjen je ručnim čitanjem cifara na fiksnim pozicijama. | 93 ms | 0 KB | 23 | 47 |
+
+Sve tri verzije (`Parsiraj2`, `Parsiraj3`, `Parsiraj4`) su posebne metode u `SmartHairSalonApp/Projekat2/ParsirajVerzije.cs`, dodane u istom commitu.
+
+| Verzija | 1. (ms) | 2. (ms) | 3. (ms) |
 |---|---|---|---|
 | Parsiraj (početna) | 271 | 246 | 246 |
 | Parsiraj2 | 373 | 217 | 212 |
 | Parsiraj3 | 207 | 160 | 155 |
 | Parsiraj4 | 93 | 119 | 93 |
 
-U prvom pokretanju Parsiraj2 je odstupio (373 ms), vjerovatno zato što je računar u tom trenutku radio nešto drugo. Zato se uzima srednja vrijednost, a ne jedno mjerenje.
+![Mjerenje](../dodatak_izvjestaju/aisa_becic/aisa_mjerenje.png)
 
-**Parsiraj2 – manje posla u petlji.** `vrijeme.Day` i `vrijeme.Month` se računaju jednom, prije petlje, umjesto u svakom od 6 prolaza. Svaki poziv `Day` ili `Month` iznova računa datum iz broja tickova. U petlji se prvo poredi mjesec, jer se rjeđe poklapa, pa se drugi uslov rjeđe računa. Ubrzanje je oko 12%.
+### 3.2. Diskusija (Performanse vs. Kvalitet koda)
 
-**Parsiraj3 – tabela umjesto petlje.** Praznici su unaprijed spremljeni u `HashSet<int>` kao broj mjesec·100 + dan (npr. 25.11. je 1125). Umjesto petlje kroz 6 praznika ide jedna provjera `Contains`. Ubrzanje je oko 26% u odnosu na Parsiraj2. Petlja i uslov `&&` nestaju, pa CC pada sa 10 na 8.
+**Git commit hash sa implementiranim promjenama:** 1468869
 
-**Parsiraj4 – oprez sa sistemskim rutinama.** `DateTime.TryParseExact` je opšta metoda koja podržava mnogo formata i kultura, pa je spora. Naš format je uvijek isti (`dd.MM.yyyy u HH:mm`, 18 znakova), pa se termin čita ručno: provjeravaju se znakovi na fiksnim pozicijama i čitaju cifre. Ovo je najveće ubrzanje, oko 42% u odnosu na Parsiraj3, a ukupno 2,6 puta brže od početne verzije.
+Tuningom je vrijeme smanjeno s 246 ms na 93 ms, odnosno metoda je oko 2,6 puta brža. Memorija je u svim verzijama 0 KB, jer su `DateTime` i `DateTime?` strukture, pa metoda ne pravi objekte na heapu. V(G) ostaje 10 u Parsiraj2, pada na 8 u Parsiraj3 jer nestaju petlja i jedan `&&`, a raste na 23 u Parsiraj4 jer ručno čitanje teksta uvodi mnogo uslova. MI pada s 54 na 47 u Parsiraj4, jer najbrži kod ima najviše provjera i najteže se čita.
 
-Memorija je u svim verzijama 0 KB, jer metoda ne pravi nove objekte na heapu: `DateTime` i `DateTime?` su strukture. Ni `Trim()` ne pravi novi string kad tekst nema razmaka.
+## 4. Refaktoring
 
-![Mjerenje](slike/aisa_mjerenje.png)
+**Finalni Git commit hash (nakon refaktoringa):** 2530d29
 
-**McCabe i indeks održavanja prije i poslije code tuninga.** Parsiraj2 ima isti CC kao početna (10), jer je promijenjeno samo mjesto računanja, ne broj odluka. Parsiraj3 ima CC 8, jer su petlja i jedan `&&` zamijenjeni jednom provjerom. Parsiraj4 je najbrža, ali ima CC 23, jer ručno čitanje ima mnogo uslova (dužina, separatori, opsezi cifara). To pokazuje da code tuning često ubrzava kod, ali ga čini težim za čitanje i održavanje. Zato slijedi refaktoring (Parsiraj5). Indeks održavanja (MI) iz Code Metrics: …
+### 4.1. Pregled refaktoring koraka po checklisti
 
-## 5. Refaktoring
+| Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
+| :---: | :--- | :--- | :--- |
+| **1.** | Extract Method | Stavka 2 – A routine is too long | Ručno čitanje teksta izdvojeno u `ProcitajTermin` |
+| **2.** | Decompose Conditional | Stavka 2 – A routine is too long (složen uslov izdvojen iz metode) | Uvedene metode `JeIspravanDatum`, `JeIspravnoVrijeme`, `JeRadniDan` i `JeURadnomVremenu` |
+| **3.** | Substitute Algorithm | Stavka 1 – Code is duplicated | Šest ponovljenih provjera znakova zamijenjeno obrascem `"00.00.0000 u 00:00"` i petljom u `ImaIspravneSeparatore` |
+| **4.** | Replace Magic Number with Symbolic Constant | Nije izričito na listi (lista je otvorena); cilj je jasno značenje brojeva | Pozicije 0, 3, 6, 13, 16 i broj 60 postaju konstante (`PozicijaDana`, …, `MinutaUSatu`) |
 
-Refaktoring je urađen nad najbržom verzijom, Parsiraj4, jer ona ima najveći CC (23) i najteže se čita. Rezultat je metoda `Parsiraj5` u `SmartHairSalonApp/Projekat2/ParsirajVerzije.cs`. Ponašanje je isto kao u Parsiraj4: sve verzije su provjerene na istim ulazima i vraćaju isti rezultat.
+### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
-| Promjena | Stavka checkliste za refaktoring | Uticaj na metrike |
-|---|---|---|
-| Ručno čitanje teksta premješteno u novu metodu `ProcitajTermin(string)` | Izdvajanje metode (Extract method) – nivo metode | glavna metoda gubi 17 odluka; CC se dijeli na manje metode |
-| Provjera 7 znakova (`s.Length != 18 \|\| s[2] != '.' \|\| ...`) zamijenjena obrascem `"00.00.0000 u 00:00"` i nizom pozicija u metodi `ImaIspravneSeparatore` | Zamjena složenog algoritma jednostavnijim (Substitute a simple algorithm for a complex algorithm) – nivo metode | 7 uslova postaje jedna petlja; CC te provjere pada sa 7 na 4 |
-| Uslovi za datum i vrijeme premješteni u `JeIspravanDatum` i `JeIspravnoVrijeme` | Složen logički uslov u bool metodu sa jasnim imenom – nivo naredbe | uslov od 9 dijelova postaje dva poziva sa jasnim imenima |
-| Nedjelja i praznik premješteni u `JeRadniDan`, a provjere sata u `JeURadnomVremenu` | Složen logički uslov u bool metodu sa jasnim imenom – nivo naredbe | tri odvojena `if` bloka postaju jedan uslov u Parsiraj5 |
-| Brojevi 18, 2, 5, 10, 11, 12, 15 (pozicije), 0, 3, 6, 13, 16 i 60 zamijenjeni konstantama (`ObrazacTermina`, `PozicijeSeparatora`, `PozicijaDana`…, `MinutaUSatu`) | Magični broj u imenovanu konstantu – nivo podataka | ne mijenja CC, ali povećava čitljivost; brojevi više nisu „rasuti” po kodu |
+| Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
+| :--- | :---: | :---: | :---: |
+| **Ciklomatska kompleksnost ($V(G)$)** | 23 | 4 | −19 |
+| **Broj linija koda (LOC)** | 54 | 10 | −44 |
+| **Indeks održavanja (MI)** | 47 | 73 | +26 |
 
-Ciklomatska kompleksnost (ručno izbrojano):
+Ručni proračun V(G) se poklapa s Code Metrics za sve verzije. Pomoćne metode (V(G), MI): `ProcitajTermin` (5, 57), `ImaIspravneSeparatore` (4, 69), `JeIspravanDatum` (5, 86), `JeIspravnoVrijeme` (4, 88), `JeRadniDan` (2, 86), `JeURadnomVremenu` (3, 78), `Broj` (4, 66).
 
-| Metoda | CC |
-|---|---|
-| Parsiraj4 (prije refaktoringa) | 23 |
-| **Parsiraj5 (poslije refaktoringa)** | **4** |
-| ProcitajTermin | 5 |
-| ImaIspravneSeparatore | 4 |
-| JeIspravanDatum | 5 |
-| JeIspravnoVrijeme | 4 |
-| JeRadniDan | 2 |
-| JeURadnomVremenu | 3 |
-| Broj (pomoćna, ista kao u Parsiraj4) | 4 |
+**Screenshot finalnog stanja Code Metrics alata:**
 
-Glavna metoda ima CC 4 umjesto 23, a nijedna nova metoda nema CC veći od 5. Ukupan broj odluka nije manji (logika je ista), ali je raspoređen u male metode koje se mogu čitati i testirati posebno. Svaka mala metoda ima ime koje kaže šta provjerava, pa komentari skoro nisu potrebni.
+![Code Metrics poslije](../dodatak_izvjestaju/aisa_becic/aisa_metrics_poslije.png)
 
-Code Metrics (Visual Studio):
-
-| Verzija | CC | MI | Linije koda |
-|---|---|---|---|
-| Parsiraj4 (prije refaktoringa) | | | |
-| Parsiraj5 (poslije refaktoringa) | | | |
-
-![Code Metrics](slike/aisa_codemetrics.png)
-
-Vrijeme izvršavanja poslije refaktoringa (1.000.000 poziva, srednja vrijednost od 3 pokretanja):
+Vrijeme poslije refaktoringa (1.000.000 poziva, 3 pokretanja):
 
 | Verzija | 1. (ms) | 2. (ms) | 3. (ms) | Srednja (ms) | Memorija (KB) |
-|---|---|---|---|---|---|
+| :--- | :---: | :---: | :---: | :---: | :---: |
 | Parsiraj4 | 105 | 93 | 93 | 93 | 0 |
 | Parsiraj5 | 175 | 132 | 132 | 132 | 0 |
 
-Parsiraj5 je oko 40% sporija od Parsiraj4, jer umjesto jedne metode poziva nekoliko malih (u Debug režimu se pozivi ne „ugrađuju” automatski). I dalje je oko 1,9 puta brža od početne verzije (246 ms). To je namjerna razmjena: malo brzine za mnogo bolju čitljivost i lakše održavanje.
+### 4.3. Zaključak o refaktoringu
 
-## 6. Zaključak
-
-Metoda `TerminServis.Parsiraj` je proširena pravilima radnog vremena salona i dobila V(G) = 10. Kontrolni graf i dvije formule (E − N + 2 i broj odluka + 1) daju isti rezultat. Sa 14 white box testova pokrivene su sve primjenjive tehnike, od obuhvata iskaza do baznih puteva. Neke kombinacije uslova i petlja sa 0 prolaza nisu izvodljive, zbog kratkog spajanja u C# i stalnog niza praznika.
-
-Code tuning je dao najveće ubrzanje kad je zamijenjena skupa sistemska rutina (`TryParseExact`): Parsiraj4 je 2,6 puta brža od početne verzije. Ali CC je porastao na 23. Refaktoringom (Parsiraj5) glavna metoda je spuštena na CC 4, a nijedna pomoćna metoda nema CC veći od 5, uz mali gubitak brzine. Brzina i čitljivost se često „vuku” u suprotnim smjerovima. Zato se prvo mjeri, pa se optimizuje samo ono što stvarno troši vrijeme, a onda se kod refaktoringom vrati u čitljiv oblik.
+Refaktoringom je glavna metoda postala kratka i čitljiva, jer pomoćne metode imenom objašnjavaju šta provjeravaju. Njen V(G) je pao s 23 na 4, a MI porastao s 47 na 73. Parsiraj5 je oko 40% sporija od Parsiraj4 zbog poziva više malih metoda, ali je i dalje oko 1,9 puta brža od početne verzije.
