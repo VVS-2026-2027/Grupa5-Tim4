@@ -175,15 +175,15 @@ Cijena je 10 KM ako nije navedeno drugačije.
 
 Svi testovi prolaze (343 od 343). Metoda `PokreniAlgoritamObracuna` ima **100% Line coverage i 100% Branch coverage** (alati `dotnet-coverage` i `ReportGenerator`). Ručno izračunata ciklomatska kompleksnost metode je 10 (9 prostih uslova + 1). Alat za pokrivenost za nju prikazuje 18, jer kompleksnost ne računa iz izvornog koda, nego iz grananja u prevedenom (IL) kodu. Broj 18 odgovara broju ishoda za 9 uslova (9 × 2).
 
-<!-- >>>>> SLIKA 3: ovdje ide irma_testovi.png = cmd, Test summary: total 308, failed 0 <<<<< -->
-![Testovi](../dodatak_izvjestaju/irma_bico/irma_testovi.png)
+<!-- >>>>> SLIKA 3: ovdje ide irma_testovi_343.png = cmd, Test summary: total 343, failed 0 <<<<< -->
+![Testovi](../dodatak_izvjestaju/irma_bico/irma_testovi_343.png)
 
 <!-- >>>>> SLIKA 4: ovdje ide irma_coverage.png = Code Coverage, tabela Metrics <<<<< -->
 ![Code Coverage](../dodatak_izvjestaju/irma_bico/irma_coverage.png)
 
 Pregled po klasama (Fine Code Coverage) prikazuje cijele klase, a ne samo analiziranu metodu: `ProizvodController` ima 99,6% linija i 94,4% grana, a `ObracunVerzije` 100% linija i 100% grana, jer test `Verzije_SveGrane_IsteKaoPocetna` šalje verzijama 2–5 ulaze koji prolaze kroz sve grane.
 
-![Code Coverage po klasama](../dodatak_izvjestaju/irma_bico/irma_novi_coverage.png)
+![Code Coverage po klasama](../dodatak_izvjestaju/irma_bico/irma_coverage_100.png)
 
 ---
 
