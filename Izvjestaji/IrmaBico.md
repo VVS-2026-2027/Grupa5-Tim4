@@ -129,7 +129,7 @@ Iako je V(G) = 10, izvodivih linearno nezavisnih puteva je najviše 9, jer druga
 
 ## 2. White-box testiranje
 
-**Git commit hash sa implementiranim testovima:** `e9bcab1`
+**Git commit hash sa implementiranim testovima:** `3e4790a`
 
 Testovi: `SmartHairSalonApp.Tests/Projekat2/ObracunWhiteBoxTests.cs`
 
@@ -219,12 +219,12 @@ V(G) i MI su iz Code Metrics alata.
 
 ### 4.1. Refaktoring koraci po checklisti
 
-| Br. | Tehnika | Stavka iz checkliste | Opis promjene |
+| Redni br. | Naziv refactoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu|
 | :---: | :--- | :--- | :--- |
-| 1 | Extract Method (bool) | Složen uslov u bool metodu sa jasnim imenom | `JeIspravnaStavka` |
-| 2 | Extract Method | Izdvajanje metode | `PopustZaKolicinu` |
-| 3 | Replace Magic Number | Magični broj u imenovanu konstantu | `Popust25`, `Popust15`, `BezPopusta`; faktor se računa iz popusta |
-| 4 | Pojednostavljenje uslova | Spajanje ponovljenih dijelova uslova | ternarni operator za poruku |
+| 1 | Izdvajanje logičkog izraza u bool metodu | Statement Level: Move a complex boolean expression into a well-named boolean function | Uslovi D3, D4, D5 izdvojeni u `JeIspravnaStavka` |
+| 2 | Izdvajanje metode | Routine Level: Extract a routine | Izbor popusta izdvojen u `PopustZaKolicinu` |
+| 3 | Zamjena magičnog broja konstantom | Data Level: Replace a magic number with a named constant | Uvedene konstante `Popust25`, `Popust15`, `BezPopusta`; faktor se računa iz popusta |
+| 4 | Objedinjavanje ponovljenog dijela uslova | Statement Level: Consolidate fragments that are duplicated within different parts of a conditional | Dodjela `PoklonPoruka` iz obje grane spojena u jednu naredbu s ternarnim operatorom |
 
 ### 4.2. Poređenje metrika
 
