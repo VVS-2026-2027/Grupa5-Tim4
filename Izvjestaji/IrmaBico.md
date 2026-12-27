@@ -169,10 +169,11 @@ Cijena je 10 KM ako nije navedeno drugačije.
 | TC-16 | WB_PetStavki_SveUlaze | 1, 2, 3, 9, 10 kom | 5 stavki, poklon | pet prolaza obje petlje |
 | TC-17 | WB_SveNeispravne_DrugaPetljaPrazna | [null, 0 kom, −5 KM] | 0 stavki | 1-2-3-4-3-4-5-3-4-5-6-3-12a-13-15-17-18 |
 | TC-18 | Verzije_DajuIstiRezultat | 3 kom, 60 KM i null | verzije 2–5 daju isti rezultat kao početna | provjera verzija |
+| TC-19 | Verzije_SveGrane_IsteKaoPocetna | null; [null, 0, 1 (−5 KM), 1, 3, 10 kom]; 3 kom po 60 KM | verzije 2–5 daju isti rezultat kao početna | sve grane verzija 2–5 |
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
 
-Svi testovi prolaze (308 od 308). Metoda `PokreniAlgoritamObracuna` ima 100% Line coverage i 100% Branch coverage (alati `dotnet-coverage` i `ReportGenerator`). Ručno izračunata ciklomatska kompleksnost metode je 10 (9 prostih uslova + 1). Alat za pokrivenost za nju prikazuje 18, jer kompleksnost ne računa iz izvornog koda, nego iz grananja u prevedenom (IL) kodu. Broj 18 odgovara broju ishoda za 9 uslova (9 × 2).
+Svi testovi prolaze (343 od 343). Metoda `PokreniAlgoritamObracuna` ima **100% Line coverage i 100% Branch coverage** (alati `dotnet-coverage` i `ReportGenerator`). Ručno izračunata ciklomatska kompleksnost metode je 10 (9 prostih uslova + 1). Alat za pokrivenost za nju prikazuje 18, jer kompleksnost ne računa iz izvornog koda, nego iz grananja u prevedenom (IL) kodu. Broj 18 odgovara broju ishoda za 9 uslova (9 × 2).
 
 <!-- >>>>> SLIKA 3: ovdje ide irma_testovi.png = cmd, Test summary: total 308, failed 0 <<<<< -->
 ![Testovi](../dodatak_izvjestaju/irma_bico/irma_testovi.png)
@@ -180,7 +181,7 @@ Svi testovi prolaze (308 od 308). Metoda `PokreniAlgoritamObracuna` ima 100% Lin
 <!-- >>>>> SLIKA 4: ovdje ide irma_coverage.png = Code Coverage, tabela Metrics <<<<< -->
 ![Code Coverage](../dodatak_izvjestaju/irma_bico/irma_coverage.png)
 
-Pregled po klasama (Fine Code Coverage) prikazuje cijele klase, a ne samo analiziranu metodu: `ProizvodController` ima 99,6% linija i 94,4% grana, a `ObracunVerzije` 77,3% linija i 68,7% grana. Verzije 2–5 poziva samo test `Verzije_DajuIstiRezultat` s jednim ulazom, pa su kod njih pokrivene samo neke grane.
+Pregled po klasama (Fine Code Coverage) prikazuje cijele klase, a ne samo analiziranu metodu: `ProizvodController` ima 99,6% linija i 94,4% grana, a `ObracunVerzije` 100% linija i 100% grana, jer test `Verzije_SveGrane_IsteKaoPocetna` šalje verzijama 2–5 ulaze koji prolaze kroz sve grane.
 
 ![Code Coverage po klasama](../dodatak_izvjestaju/irma_bico/irma_novi_coverage.png)
 
