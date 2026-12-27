@@ -1,25 +1,24 @@
-# Fatima El Karim – Projektni zadatak, II dio
+# Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
 
-VVS 2026/2027, Grupa 5, Tim 4, broj indeksa 19525
+* **Ime i prezime studenta:** Fatima El Karim
+* **Broj indeksa:** 19525
+* **Tim / Grupa:** Grupa 5, Tim 4
+* **Analizirana metoda:** `TerminServis.JeSlobodan()`
 
-**Odabrana metoda:** `TerminServis.JeSlobodan` (fajl `SmartHairSalonApp/Services/TerminServis.cs`)
+---
 
-## 1. Odabrana metoda i proširenje
+## 0. Proširenje metode
 
-**Razlog izbora.** Metodu `JeSlobodan` sam napravila kroz TDD ciklus 4 u 1. dijelu projekta. Ona odgovara na pitanje da li je frizer za neku uslugu slobodan u traženom terminu. Spec traži V(G) od najmanje 7, uz if iskaze, petlju i računanje. Metoda ne zavisi od baze podataka: prima listu rezervacija i vraća `true` ili `false`. Zato je mogu pozvati 100.000 puta zaredom i izmjeriti vrijeme i memoriju, što s metodama kontrolera nije moguće.
+Metodu `JeSlobodan` sam napravila u TDD ciklusu 4 u 1. dijelu projekta. Ona odgovara na pitanje da li je za neku uslugu slobodan traženi termin. Metoda je statička i ne koristi bazu (prima listu rezervacija i vraća `true` ili `false`), pa se može pozvati 100.000 puta za mjerenje vremena i memorije.
 
-**Kakva je bila prije.** U 1. dijelu metoda je imala V(G) = 3. Sadržavala je jedan LINQ poziv `Any`, koji traži rezervaciju za istu uslugu u **potpuno isto vrijeme**. Takva provjera ima propust: ako je neko rezervisao 14:00, termin u 14:30 se smatrao slobodnim, iako tretman traje sat vremena i dva klijenta bi se preklopila.
+Početna verzija je imala V(G) = 3: jedan LINQ `Any` je tražio rezervaciju za istu uslugu u **potpuno isto vrijeme**. Zato je termin u 14:30 bio „slobodan” i kad je neko već rezervisao 14:00, iako tretman traje 60 minuta. Proširenje:
 
-**Šta sam dodala:**
+- `Any` je zamijenjen **petljom** `foreach`,
+- termin je zauzet kad je razlika manja od 60 minuta (**računanje** `Math.Abs((zauzet - termin).TotalMinutes)`),
+- u obzir ulaze samo rezervacije iste usluge sa statusom „U obradi” ili „Potvrđena”,
+- `null` lista, `null` rezervacija i neispravan tekst termina se preskaču umjesto da bace izuzetak.
 
-- `Any` sam zamijenila **petljom** `foreach`, koja prolazi kroz sve rezervacije,
-- termin se smatra zauzetim kad je razlika između dva termina manja od 60 minuta (**računanje** `Math.Abs((zauzet - termin).TotalMinutes)`), a ne samo kad su termini jednaki,
-- rezervacija se uzima u obzir samo ako je za istu uslugu i ima status „U obradi” ili „Potvrđena” (odbijena ne zauzima termin),
-- `null` lista, `null` rezervacija i rezervacija čiji tekst termina nije ispravan (`Parsiraj` vrati `null`) se preskaču, umjesto da bace izuzetak.
-
-Testovi iz 1. dijela i dalje prolaze. Tamo su se termini ili poklapali tačno, ili su bili udaljeni više od sat vremena.
-
-Proširena metoda (oznake D1–D8 su odluke iz poglavlja 2):
+Svi testovi iz 1. dijela i dalje prolaze.
 
 ```csharp
 public static bool JeSlobodan(List<Rezervacija> rezervacije, int uslugaId, DateTime termin)
@@ -56,203 +55,190 @@ public static bool JeSlobodan(List<Rezervacija> rezervacije, int uslugaId, DateT
 
     return true;
 }
-
-public static bool ZauzimaTermin(StatusRezervacije status) =>
-    status == StatusRezervacije.UObradi || status == StatusRezervacije.Potvrdjena;
 ```
 
-## 2. McCabe metrika i kontrolni graf
+## 1. McCabe metrika i kontrolni graf
 
-Početno stanje koda: commit `12ec9d4`.
+**Početni Git commit hash (baseline):** 12ec9d4
 
-| Odluka | Uslov |
+### 1.1. Poređenje ručnog proračuna i IDE alata
+
+| Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
+| :--- | :---: | :---: | :--- |
+| **Ciklomatska kompleksnost ($V(G)$)** | 9 | 9 | Identično |
+| **Broj linija koda (LOC)** | - | 39 (izvršnih 14) | - |
+| **Indeks održavanja (MI)** | - | 57 | - |
+| **Dubina nasljeđivanja / Coupling** | - | Coupling 7 | Dubina nasljeđivanja se ne računa za metodu |
+
+Ručni proračun: E − N + 2 = 20 − 13 + 2 = 9; broj odluka + 1 = 8 + 1 = 9; broj regija = 8 zatvorenih + 1 vanjska = 9. Uslov sa `||` u metodi `ZauzimaTermin` se ne broji, jer je to posebna metoda (Code Metrics joj daje CC 2).
+
+| Oznaka | Odluka |
 |---|---|
-| D1 | `rezervacije == null` |
-| D2 | `rezervacije.Count == 0` |
-| D3 | `foreach` – ima li još rezervacija |
-| D4 | `r == null` |
-| D5 | `r.UslugaId != uslugaId` |
+| D1, D2 | `rezervacije == null`, `rezervacije.Count == 0` |
+| D3 | `foreach (var r in rezervacije)` |
+| D4, D5 | `r == null`, `r.UslugaId != uslugaId` |
 | D6 | `!ZauzimaTermin(r.StatusRezervacije)` |
 | D7 | `zauzet == null` |
 | D8 | `razlikaMin < TrajanjeTerminaMin` |
 
-Izračun na tri načina:
+### 1.2. Kontrolni graf i IDE Code Metrics
 
-- broj odluka + 1: 8 + 1 = **9**
-- E − N + 2: graf ima 20 grana i 13 čvorova, pa je 20 − 13 + 2 = **9**
-- broj regija: 8 zatvorenih + 1 vanjska = **9**
+* **Rukom nacrtan kontrolni graf (CFG):**
 
-Rezultat je isti sva tri puta. Operator `||` u `ZauzimaTermin` nisam ubrojala, jer se taj uslov nalazi u posebnoj metodi, koja ima svoj CC (2).
+![Kontrolni graf](../dodatak_izvjestaju/fatima_el_karim/fatima_graf.png)
 
-Čvorovi grafa: 1 početak, 2 D1, 3 D2, 4 `return true`, 5 D3 (`foreach`), 6 D4, 7 D5, 8 D6, 9 `Parsiraj` i D7, 10 `razlikaMin` i D8, 11 `return false`, 12 `return true` nakon petlje, 13 kraj.
+Čvorovi: 1 početak, 2 D1, 3 D2, 4 `return true`, 5 D3 (`foreach`), 6 D4, 7 D5, 8 D6, 9 D7, 10 D8, 11 `return false`, 12 `return true` poslije petlje, 13 kraj.
 
-![Kontrolni graf](slike/fatima_graf.png)
+* **Screenshot IDE Code Metrics alata:**
 
-Osnovni (bazni) putevi:
+![Code Metrics prije](../dodatak_izvjestaju/fatima_el_karim/fatima_metrics_prije.png)
+
+* **Raspisane putanje u kontrolnom grafu:**
 
 | Put | Čvorovi | Opis |
 |---|---|---|
-| P1 | 1-2-4-13 | lista je `null` |
-| P2 | 1-2-3-4-13 | lista je prazna |
-| P3 | 1-2-3-5-6-5-12-13 | rezervacija je `null` |
-| P4 | 1-2-3-5-6-7-5-12-13 | druga usluga |
-| P5 | 1-2-3-5-6-7-8-5-12-13 | odbijena rezervacija |
-| P6 | 1-2-3-5-6-7-8-9-5-12-13 | neispravan tekst termina |
-| P7 | 1-2-3-5-6-7-8-9-10-5-12-13 | razlika je 60 min ili više |
-| P8 | 1-2-3-5-6-7-8-9-10-11-13 | preklapanje u prvoj rezervaciji |
-| P9 | 1-2-3-5-…-10-5-6-…-10-11-13 | prva ne smeta, druga se preklapa |
+| P1 | 1 → 2 → 4 → 13 | lista je `null` |
+| P2 | 1 → 2 → 3 → 4 → 13 | lista je prazna |
+| P3 | 1 → 2 → 3 → 5 → 6 → 5 → 12 → 13 | rezervacija je `null` |
+| P4 | 1 → 2 → 3 → 5 → 6 → 7 → 5 → 12 → 13 | druga usluga |
+| P5 | 1 → 2 → 3 → 5 → 6 → 7 → 8 → 5 → 12 → 13 | odbijena rezervacija |
+| P6 | 1 → 2 → 3 → 5 → 6 → 7 → 8 → 9 → 5 → 12 → 13 | neispravan tekst termina |
+| P7 | 1 → 2 → 3 → 5 → 6 → 7 → 8 → 9 → 10 → 5 → 12 → 13 | razlika 60 min ili više |
+| P8 | 1 → 2 → 3 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 13 | preklapanje u prvoj rezervaciji |
+| P9 | 1 → 2 → 3 → [5 → 6 → 7 → 8 → 9 → 10] → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 13 | prva ne smeta, druga se preklapa |
 
-Put u kojem petlja ima 0 prolaza (1-2-3-5-12-13) se ne može izvesti: prazna lista izlazi već na D2 i do petlje ne dolazi. Zato je deveti put P9, sa dva prolaza kroz petlju.
+Put 1 → 2 → 3 → 5 → 12 → 13 (petlja bez prolaza) nije moguć, jer prazna lista izlazi već na D2.
 
-![Code Metrics – početna metoda](slike/fatima_codemetrics.png)
+### 1.3. Diskusija kvaliteta koda
 
-- Code Metrics (Visual Studio): ciklomatska kompleksnost = 9, indeks održavanja = 57, linije koda = 39 (izvršnih 14), class coupling = 7.
-- Poređenje ručnog izračuna i Code Metrics alata: alat daje isti CC kao ručni izračun (9). I alat računa svaki jednostavni uslov u `||` kao posebnu odluku, a `foreach` kao jednu. `ZauzimaTermin` alat prikazuje odvojeno, sa CC 2, pa ni on taj `||` ne pripisuje metodi `JeSlobodan`.
-- Diskusija kvaliteta koda: V(G) = 9 je ispod granice od 10, pa je metoda još pregledna. Ipak, za pokrivanje svih osnovnih puteva treba najmanje 9 testova. Najviše kompleksnosti dolazi od četiri `continue` izlaza unutar petlje: svaki je zaseban razlog da se rezervacija preskoči, a sva četiri su napisana jedan ispod drugog. Indeks održavanja 57 je u zelenom opsegu (20–100), dakle metoda je lako održiva, ali je primjetno niži od jednostavnih metoda u istoj klasi (npr. `ZauzimaTermin` ima 91). Coupling 7 znači da metoda zavisi od 7 drugih tipova (lista, model `Rezervacija`, `DateTime`, status rezervacije i drugi), što je umjereno za metodu ove veličine.
+V(G) = 9 je ispod McCabeove granice od 10, ali za osnovne puteve treba 9 testnih slučajeva, a najviše kompleksnosti donose četiri `continue` izlaza iz petlje. MI = 57 je u zelenom rasponu, ali je znatno niži od jednostavnih metoda iste klase (`ZauzimaTermin` ima 91). Metoda je dobro testabilna jer je statička, ne koristi bazu i rezultat zavisi samo od ulaznih parametara.
 
-## 3. White box testiranje
+---
 
-Testovi su u `SmartHairSalonApp.Tests/Projekat2/JeSlobodanWhiteBoxTests.cs` (commit `8e8c3f0`). Svi koriste isti traženi termin, subotu 15.06.2030 u 14:00, i uslugu 1. Pomoćna metoda `Rez(termin, status, uslugaId)` pravi rezervaciju u jednom redu. Komentar iznad svakog testa navodi tehniku i odluku koju test pokriva.
+## 2. White-box testiranje
 
-| Tehnika | Testovi |
-|---|---|
-| Obuhvat iskaza | ListaJeNull (`return true` na početku), ListaSaNullRezervacijom (`continue` i `return true` na kraju), PotvrdjenaUIstoVrijeme (`return false`) |
-| Obuhvat odluka (grana) | svaka od D1–D8 je i tačna i netačna: ListaJeNull, PraznaLista, ListaSaNullRezervacijom, DrugaUslugaIstoVrijeme, OdbijenaIstoVrijeme, NeispravanTerminRezervacije, PotvrdjenaSatKasnije, PotvrdjenaUIstoVrijeme |
-| Obuhvat uslova | D1 i D2: ListaJeNull, PraznaLista, PotvrdjenaUIstoVrijeme; D4 i D5: ListaSaNullRezervacijom, DrugaUslugaIstoVrijeme, PotvrdjenaUIstoVrijeme; uslovi u `ZauzimaTermin`: IstoVrijemeRazliciteStatusi (DataRow UObradi, Potvrđena, Odbijena) |
-| Granične vrijednosti za D8 | PotvrdjenaSatKasnije (15:00, razlika tačno 60 → slobodno), PotvrdjenaSatRanije (13:00, razlika −60 → slobodno), UObradiPolaSataRanije (13:30, razlika 30 → zauzeto) |
-| MC/DC | `rezervacije == null \|\| Count == 0`: (T,–) ListaJeNull, (F,T) PraznaLista, (F,F) PotvrdjenaUIstoVrijeme. `r == null \|\| UslugaId != uslugaId`: (T,–) ListaSaNullRezervacijom, (F,T) DrugaUslugaIstoVrijeme, (F,F) PotvrdjenaUIstoVrijeme |
-| Obuhvat petlji | 1 prolaz: ListaSaNullRezervacijom; 2 prolaza: DvaProlazaZauzetaDruga i PrvaSatKasnijeDrugaIstoVrijeme; n prolaza s izlazom u zadnjem: PetRezervacijaZauzetaZadnja; n prolaza bez izlaza: PetRezervacijaNijednaNeSmeta; izlaz u prvom prolazu: PotvrdjenaUIstoVrijeme |
-| Tok podataka (data flow) | `zauzet` se definiše u `Parsiraj`, a koristi u D7 i u računanju razlike: NeispravanTerminRezervacije (def → D7 tačno), PotvrdjenaUIstoVrijeme (def → D7 netačno → upotreba). `razlikaMin` se definiše pa koristi u D8: PotvrdjenaUIstoVrijeme, PotvrdjenaSatKasnije |
-| Obuhvat osnovnih puteva | 9 puteva = V(G): P1 ListaJeNull, P2 PraznaLista, P3 ListaSaNullRezervacijom, P4 DrugaUslugaIstoVrijeme, P5 OdbijenaIstoVrijeme, P6 NeispravanTerminRezervacije, P7 PotvrdjenaSatKasnije, P8 PotvrdjenaUIstoVrijeme, P9 PrvaSatKasnijeDrugaIstoVrijeme |
+**Git commit hash sa implementiranim testovima:** 8e8c3f0
 
-Šta nije moguće ili nije primjenjivo:
+Testovi su u `SmartHairSalonApp.Tests/Projekat2/JeSlobodanWhiteBoxTests.cs`. Traženi termin je svuda subota 15.06.2030 u 14:00, usluga 1; pomoćna metoda `Rez(termin, status, uslugaId)` pravi rezervaciju.
 
-- **Petlja bez ijednog prolaza.** Do `foreach` se dolazi samo s listom koja ima bar jedan element, jer praznu listu zaustavlja D2.
-- **Kombinacije (T,T) i (T,F) kod `||`.** C# ne računa drugi uslov kad je prvi tačan (short-circuit). Zato za MC/DC ostaju tri kombinacije, i one su dovoljne da se pokaže da svaki uslov sam mijenja ishod.
-- **Svi putevi (path coverage).** Petlja se može ponoviti proizvoljan broj puta, pa puteva ima beskonačno mnogo. Pokrivenih je 9 osnovnih puteva.
+### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
 
-Na kraju fajla su testovi `JeSlobodanVerzija_*` s `DataRow(2..5)`. Oni iste ulaze šalju verzijama iz poglavlja 4 i 5 i provjeravaju da daju isti rezultat kao početna metoda.
+| Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) | Naziv unit test metoda u kodu |
+| :--- | :---: | :--- | :---: |
+| **Statement coverage** | Da | / | ListaJeNull_VracaTrue, ListaSaNullRezervacijom_VracaTrue, PotvrdjenaUIstoVrijeme_VracaFalse |
+| **Branch (Decision) coverage** | Da | / | ListaJeNull, PraznaLista, ListaSaNullRezervacijom, DrugaUslugaIstoVrijeme, OdbijenaIstoVrijeme, NeispravanTerminRezervacije, PotvrdjenaSatKasnije, PotvrdjenaUIstoVrijeme |
+| **Condition coverage** | Da | Primijenjeno na D1/D2, D4/D5 i uslove u `ZauzimaTermin` | ListaJeNull, PraznaLista, ListaSaNullRezervacijom, DrugaUslugaIstoVrijeme, PotvrdjenaUIstoVrijeme, IstoVrijemeRazliciteStatusi_ZavisiOdStatusa (UObradi, Potvrđena, Odbijena) |
+| **MCDC coverage** | Da | Kombinacije (T,T) i (T,F) kod `\|\|` se ne izvršavaju zbog kratkospojne evaluacije | D1/D2: ListaJeNull (T,–), PraznaLista (F,T), PotvrdjenaUIstoVrijeme (F,F). D4/D5: ListaSaNullRezervacijom (T,–), DrugaUslugaIstoVrijeme (F,T), PotvrdjenaUIstoVrijeme (F,F) |
+| **Loop coverage** | Da | 0 prolaza nije moguće, jer prazna lista izlazi na D2 | ListaSaNullRezervacijom (1 prolaz), DvaProlazaZauzetaDruga i PrvaSatKasnijeDrugaIstoVrijeme (2 prolaza), PetRezervacijaZauzetaZadnja (n, izlaz u zadnjem), PetRezervacijaNijednaNeSmeta (n, bez izlaza) |
+| **Data flow coverage** | Da | Pokriveni def-use parovi za `zauzet` i `razlikaMin` | NeispravanTerminRezervacije (`zauzet` → D7 tačno), PotvrdjenaUIstoVrijeme (`zauzet` → `razlikaMin` → D8 tačno), PotvrdjenaSatKasnije (`razlikaMin` → D8 netačno) |
+| **Path coverage** | Da (osnovni putevi) | Potpuna pokrivenost puteva nije moguća, jer petlja daje beskonačno puteva; pokriveno svih 9 osnovnih | TC-01, TC-02, TC-03, TC-04, TC-05, TC-07, TC-09, TC-08, TC-13 |
 
-![Testovi prolaze](slike/fatima_testovi.png)
+Granične vrijednosti za D8 su pokrivene posebno: razlika tačno 60 minuta (15:00 i 13:00, slobodno) i 30 minuta (13:30, zauzeto).
 
-Pokrivenost je izmjerena alatom Fine Code Coverage nakon pokretanja svih 321 testa. Klasa `TerminServis`, u kojoj je `JeSlobodan`, ima **100%** pokrivenih linija (56/56) i **100%** pokrivenih grana (36/36). Klasa `JeSlobodanVerzije` (verzije iz poglavlja 4 i 5) ima 94,5% linija i 88% grana. Te verzije provjeravaju samo testovi `JeSlobodanVerzija_*`, koji služe da potvrde isto ponašanje, a ne da pokriju svaku granu.
+### 2.2. Dizajnirani testni slučajevi (Pregled)
 
-![Code Coverage](slike/fatima_coverage.png)
+| ID testa | Naziv unit test metode u kodu | Ulazni parametri | Očekivani izlaz / ponašanje | Koju granu / putanju pokriva (čvorovi sa CFG-a) |
+| :--- | :--- | :--- | :--- | :--- |
+| **TC-01** | `JeSlobodan_ListaJeNull_VracaTrue` | lista `null` | `true` | P1: 1 → 2 → 4 → 13 |
+| **TC-02** | `JeSlobodan_PraznaLista_VracaTrue` | prazna lista | `true` | P2: 1 → 2 → 3 → 4 → 13 |
+| **TC-03** | `JeSlobodan_ListaSaNullRezervacijom_VracaTrue` | `[null]` | `true` | P3: … 5 → 6 → 5 → 12 → 13 |
+| **TC-04** | `JeSlobodan_DrugaUslugaIstoVrijeme_VracaTrue` | usluga 2 u 14:00 | `true` | P4: … 6 → 7 → 5 → 12 → 13 |
+| **TC-05** | `JeSlobodan_OdbijenaIstoVrijeme_VracaTrue` | Odbijena u 14:00 | `true` | P5: … 7 → 8 → 5 → 12 → 13 |
+| **TC-06** | `JeSlobodan_IstoVrijemeRazliciteStatusi_ZavisiOdStatusa` | UObradi / Potvrđena / Odbijena u 14:00 | `false` / `false` / `true` | D6 netačno / netačno / tačno |
+| **TC-07** | `JeSlobodan_NeispravanTerminRezervacije_VracaTrue` | termin `"abc"` | `true` | P6: … 8 → 9 → 5 → 12 → 13 |
+| **TC-08** | `JeSlobodan_PotvrdjenaUIstoVrijeme_VracaFalse` | Potvrđena u 14:00 | `false` | P8: … 9 → 10 → 11 → 13 |
+| **TC-09** | `JeSlobodan_PotvrdjenaSatKasnije_VracaTrue` | Potvrđena u 15:00 | `true` | P7: … 9 → 10 → 5 → 12 → 13 |
+| **TC-10** | `JeSlobodan_PotvrdjenaSatRanije_VracaTrue` | Potvrđena u 13:00 | `true` | D8 netačno (granica −60) |
+| **TC-11** | `JeSlobodan_UObradiPolaSataRanije_VracaFalse` | UObradi u 13:30 | `false` | D8 tačno (razlika 30) |
+| **TC-12** | `JeSlobodan_DvaProlazaZauzetaDruga_VracaFalse` | [usluga 2 u 14:00, Potvrđena u 14:00] | `false` | petlja, 2 prolaza |
+| **TC-13** | `JeSlobodan_PrvaSatKasnijeDrugaIstoVrijeme_VracaFalse` | [Potvrđena u 15:00, Potvrđena u 14:00] | `false` | P9 |
+| **TC-14** | `JeSlobodan_PetRezervacijaZauzetaZadnja_VracaFalse` | 5 rezervacija, zauzeta zadnja | `false` | petlja, n prolaza, izlaz u zadnjem |
+| **TC-15** | `JeSlobodan_PetRezervacijaNijednaNeSmeta_VracaTrue` | 5 rezervacija bez preklapanja | `true` | petlja, n prolaza bez izlaza |
+| **TC-16** | `JeSlobodanVerzija_*` (DataRow 2–5) | isti ulazi za JeSlobodan2–5 | isto kao početna metoda | nije white box tehnika: provjera da tuning i refaktoring nisu promijenili ponašanje |
 
-## 4. Code tuning
+### 2.3. Dokaz izvršavanja i pokrivenosti
 
-Mjerenje: `dotnet run --project SmartHairSalonApp -- mjerenje fatima`, Debug build, 100.000 poziva nad listom od 210 rezervacija (od 10.06.2030), traženi termin 10.06.2030 u 07:00. Vrijeme mjeri `Stopwatch`, a memoriju `GC.GetAllocatedBytesForCurrentThread`. Svaku verziju sam pokrenula tri puta i uzela srednju vrijednost. Sve verzije su u `SmartHairSalonApp/Projekat2/JeSlobodanVerzije.cs` (commit `6e64b0e`).
+Svi white box testovi prolaze, zajedno sa svim testovima iz 1. dijela. Prema Fine Code Coverage, klasa `TerminServis`, u kojoj je metoda `JeSlobodan`, ima 100% pokrivenost linija (56/56) i 100% pokrivenost grana (36/36). Klasa `JeSlobodanVerzije` (verzije iz poglavlja 3 i 4) ima 94,5% linija i 88% grana.
 
-| Verzija | Tehnika | Vrijeme (ms) | Memorija (KB) | CC | MI |
-|---|---|---|---|---|---|
-| JeSlobodan (početna) | – | 3.237 | 0 | 9 | 57 |
-| JeSlobodan2 | Redoslijed provjera po učestalosti (Order tests by frequency) | 900 | 4.687 | 11 | 53 |
-| JeSlobodan3 | Keširanje (Use caching) | 689 | 4.687 | 11 | 53 |
-| JeSlobodan4 | Bez alokacije na heapu (`stackalloc` / `Span`) | 707 | 0 | 11 | 52 |
+**Screenshot Test Runner-a i Code Coverage alata:**
 
-Sva tri pokretanja (ms):
+![Testovi prolaze](../dodatak_izvjestaju/fatima_el_karim/fatima_testovi.png)
 
-| Verzija | 1. | 2. | 3. |
+![Code Coverage](../dodatak_izvjestaju/fatima_el_karim/fatima_coverage.png)
+
+---
+
+## 3. Code Tuning (Optimizacija performansi)
+
+**Alat korišten za mjerenje:** vlastita funkcija `Mjerenje.Izmjeri` (Stopwatch i `GC.GetAllocatedBytesForCurrentThread`), 100.000 poziva po verziji nad listom od 210 rezervacija, Debug; prikazana je srednja vrijednost od 3 pokretanja.
+
+### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
+
+| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: |
+| **0. Baseline (prije tuninga)** | 12ec9d4 | Početno stanje metode | 3.237 ms | 0 KB | 9 | 57 |
+| **1. Order tests by frequency** | 6e64b0e | Prije skupog parsiranja tekst termina se poredi s datumom (`StartsWith`), pa se parsiraju samo rezervacije istog dana. | 900 ms | 4.687 KB | 11 | 53 |
+| **2. Use caching** | 6e64b0e | Rezultat parsiranja teksta termina čuva se u `ConcurrentDictionary` i ne računa ponovo. | 689 ms | 4.687 KB | 11 | 53 |
+| **3. Izbjegavanje alokacije (stackalloc)** | 6e64b0e | Datum je niz od 10 znakova na steku (`Span<char>`) umjesto novog stringa na heapu. | 707 ms | 0 KB | 11 | 52 |
+
+Sve tri verzije (`JeSlobodan2`, `JeSlobodan3`, `JeSlobodan4`) su posebne metode u `SmartHairSalonApp/Projekat2/JeSlobodanVerzije.cs`, dodane u istom commitu.
+
+| Verzija | 1. (ms) | 2. (ms) | 3. (ms) |
 |---|---|---|---|
 | JeSlobodan (početna) | 3.157 | 3.385 | 3.170 |
 | JeSlobodan2 | 901 | 895 | 905 |
 | JeSlobodan3 | 657 | 693 | 716 |
 | JeSlobodan4 | 702 | 701 | 718 |
 
-**Gdje se trošilo vrijeme.** U početnoj verziji svaka od 210 rezervacija ide kroz `Parsiraj`, a `Parsiraj` poziva `DateTime.TryParseExact`. Taj poziv je daleko najskuplji dio metode. Od 210 rezervacija samo 15 je istog dana kao traženi termin, pa je ostalih 195 parsiranja bilo nepotrebno.
+![Mjerenje](../dodatak_izvjestaju/fatima_el_karim/fatima_mjerenje.png)
 
-**JeSlobodan2 – prvo jeftina provjera.** Na početku poziva traženi datum se jednom pretvori u tekst `"dd.MM.yyyy"`. Zatim se za svaku rezervaciju provjeri da li njen tekst počinje tim datumom (`StartsWith`), a parsira se samo ako počinje. Provjera koja najčešće odbacuje rezervaciju sada ide prije skupe. Vrijeme je palo sa 3.237 na 900 ms, oko 3,6 puta. Nedostatak: tekst datuma je novi string u svakom pozivu, pa se pojavilo 4.687 KB alokacija (48 B × 100.000 poziva).
+### 3.2. Diskusija (Performanse vs. Kvalitet koda)
 
-**JeSlobodan3 – keširanje.** Isti tekst termina se parsira u svakom od 100.000 poziva. Zato se rezultat `Parsiraj` sprema u `ConcurrentDictionary<string, DateTime?>` (`GetOrAdd`). Svaki tekst se parsira samo prvi put, a kasnije se rezultat čita iz rječnika. To je donijelo još oko 23% (689 ms).
+**Git commit hash sa implementiranim promjenama:** 6e64b0e
 
-**JeSlobodan4 – datum na steku.** Tekst datuma više nije string, nego niz od 10 znakova napravljen sa `stackalloc`, koji `TryFormat` popunjava direktno. Poređenje se radi preko `ReadOnlySpan<char>`. Memorija je pala sa 4.687 KB na 0 KB. Vrijeme je ostalo praktično isto (707 ms, razlika je u granicama odstupanja između pokretanja).
+Tuningom je vrijeme smanjeno s 3.237 ms na oko 700 ms (oko 4,6 puta brže), najviše zato što se parsira samo 15 od 210 rezervacija, onih istog dana. Memorija je u verzijama 2 i 3 porasla na 4.687 KB zbog novog stringa datuma u svakom pozivu (48 B × 100.000), a `stackalloc` u verziji 4 vratio ju je na 0 KB. V(G) je porastao s 9 na 11, jer je dodana provjera datuma sa dva uslova. MI pada s 57 na 52, jer `Span`, `stackalloc` i keš čine kod bržim, ali težim za čitanje.
 
-![Mjerenje](slike/fatima_mjerenje.png)
+---
 
-**McCabe i MI kroz tuning.** Sve tri nove verzije imaju CC 11 umjesto 9, jer je dodan `if` sa dva uslova (`ZeljeniTermin == null || !StartsWith(...)`). Metoda je ukupno oko 4,6 puta brža i ne alocira memoriju, ali je teža za čitanje: pojavili su se `Span`, `stackalloc` i keš, za koje čitalac mora znati zašto postoje. To pokazuje i indeks održavanja iz Code Metrics: pao je sa 57 na 53 (verzije 2 i 3), pa na 52 (verzija 4). Svaka tehnika je dodala brzinu, a oduzela malo čitljivosti. Linije koda su porasle sa 39 na 46, 41 i 47.
+## 4. Refaktoring
 
-## 5. Refaktoring
+**Finalni Git commit hash (nakon refaktoringa):** 7d02269
 
-Refaktorisala sam JeSlobodan4, jer je najbrža bez alokacija, a ima i najveći CC. Rezultat je `JeSlobodan5` u istom fajlu (commit `7d02269`):
+### 4.1. Pregled refaktoring koraka po checklisti
 
-```csharp
-private const int DuzinaDatuma = 10;
-private const string FormatDatuma = "dd.MM.yyyy";
+| Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
+| :---: | :--- | :--- | :--- |
+| **1.** | Decompose Conditional | Statement Level, stavka 2 – Move a complex boolean expression into a well-named boolean function | Tri uslova za preskakanje (`null`, druga usluga, status) izdvojena u `JeRelevantna` |
+| **2.** | Decompose Conditional | Statement Level, stavka 2 – Move a complex boolean expression into a well-named boolean function | Provjera `null` i `StartsWith` izdvojena u `JeIstogDana` |
+| **3.** | Extract Method | Routine Level, stavka 1 – Extract a routine | Provjera preklapanja (razlika manja od 60 min) izdvojena u `SePreklapa` |
+| **4.** | Replace Magic Number with Symbolic Constant | Data Level, stavka 1 – Replace a magic number with a named constant | `10` i `"dd.MM.yyyy"` postaju konstante `DuzinaDatuma` i `FormatDatuma` |
+| **5.** | Rename Variable | Data Level, stavka 2 – Rename a variable with a clearer or more informative name | Varijabla `r` preimenovana u `rezervacija` |
+| **6.** | Remove redundant condition | – (dodatno pojednostavljenje) | Uklonjen uslov `Count == 0`, jer prazna lista ionako ne ulazi u petlju i vraća `true` |
 
-public static bool JeSlobodan5(List<Rezervacija> rezervacije, int uslugaId, DateTime termin)
-{
-    if (rezervacije == null) { return true; }
+### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
-    Span<char> datum = stackalloc char[DuzinaDatuma];
-    termin.TryFormat(datum, out _, FormatDatuma, CultureInfo.InvariantCulture);
+| Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
+| :--- | :---: | :---: | :---: |
+| **Ciklomatska kompleksnost ($V(G)$)** | 11 | 6 | −5 |
+| **Broj linija koda (LOC)** | 47 | 30 | −17 |
+| **Indeks održavanja (MI)** | 52 | 60 | +8 |
 
-    foreach (var rezervacija in rezervacije)
-    {
-        if (!JeRelevantna(rezervacija, uslugaId)) { continue; }
-        if (!JeIstogDana(rezervacija.ZeljeniTermin, datum)) { continue; }
-        if (SePreklapa(KesTermina.GetOrAdd(rezervacija.ZeljeniTermin, TerminServis.Parsiraj), termin))
-        {
-            return false;
-        }
-    }
-    return true;
-}
-```
+Ručni proračun V(G) se poklapa s Code Metrics za sve verzije. Pomoćne metode (V(G), MI): `JeRelevantna` (3, 88), `JeIstogDana` (2, 88), `SePreklapa` (2, 88).
 
-| Promjena | Stavka checkliste za refaktoring | Uticaj na metrike |
-|---|---|---|
-| Tri uslova za preskakanje (`null`, druga usluga, status) spojena u `JeRelevantna(rezervacija, uslugaId)` | Složen logički uslov u bool metodu sa jasnim imenom – nivo naredbe | dva `if` bloka i tri uslova postaju jedan poziv |
-| Provjera `null` i `StartsWith` premještena u `JeIstogDana(zeljeniTermin, datum)` | Složen logički uslov u bool metodu sa jasnim imenom – nivo naredbe | ime kaže šta se provjerava, bez komentara |
-| Provjera da je `zauzet` poznat i razlika manja od 60 min izdvojena u `SePreklapa(zauzet, termin)` | Izdvajanje metode (Extract method) – nivo metode | računanje razlike nije više u petlji glavne metode |
-| `10` i `"dd.MM.yyyy"` zamijenjeni konstantama `DuzinaDatuma` i `FormatDatuma` | Magični broj u imenovanu konstantu – nivo podataka | CC se ne mijenja, ali je jasno šta broj 10 znači |
-| `r` preimenovano u `rezervacija` | Ime varijable koje opisuje sadržaj – nivo podataka | bolja čitljivost |
-| Uklonjen uslov `rezervacije.Count == 0` | Uklanjanje suvišnog koda – nivo naredbe | prazna lista ionako ne ulazi u petlju i vraća `true`; CC pada za 1 |
+**Screenshot finalnog stanja Code Metrics alata:**
 
-Ciklomatska kompleksnost (ručno izbrojano):
+![Code Metrics poslije](../dodatak_izvjestaju/fatima_el_karim/fatima_metrics_poslije.png)
 
-| Metoda | CC |
-|---|---|
-| JeSlobodan4 (prije refaktoringa) | 11 |
-| **JeSlobodan5 (poslije refaktoringa)** | **6** |
-| JeRelevantna | 3 |
-| JeIstogDana | 2 |
-| SePreklapa | 2 |
+Vrijeme poslije refaktoringa (100.000 poziva):
 
-Glavna metoda sada ima samo `null` provjeru, petlju i tri jednostavna `if` bloka, pa se čita kao opis pravila: preskoči nebitne rezervacije, preskoči druge dane, vrati `false` ako se termini preklapaju. Logika nije nestala, nego je prebačena u tri male metode sa CC 2–3. Testovi `JeSlobodanVerzija_*` za verziju 5 prolaze, pa je ponašanje ostalo isto.
+| Verzija | Debug, 3 pokretanja (ms) | Debug, srednja (ms) | Release (ms) | Memorija (KB) |
+| :--- | :---: | :---: | :---: | :---: |
+| JeSlobodan (početna) | 3.157 / 3.385 / 3.170 | 3.237 | 1.035 | 0 |
+| JeSlobodan4 | 702 / 701 / 718 | 707 | 50 | 0 |
+| JeSlobodan5 | 972 / 862 / 1.022 | 952 | 47 | 0 |
 
-Code Metrics (Visual Studio):
+![Mjerenje Release](../dodatak_izvjestaju/fatima_el_karim/fatima_mjerenje_release.png)
 
-| Verzija | CC | MI | Linije koda |
-|---|---|---|---|
-| JeSlobodan4 (prije refaktoringa) | 11 | 52 | 47 |
-| JeSlobodan5 (poslije refaktoringa) | 6 | 60 | 30 |
-| JeRelevantna | 3 | 88 | 5 |
-| JeIstogDana | 2 | 88 | 4 |
-| SePreklapa | 2 | 88 | 4 |
+### 4.3. Zaključak o refaktoringu
 
-Code Metrics potvrđuje ručni izračun CC za sve četiri metode. Glavna metoda je dobila 8 poena MI (sa 52 na 60) i ima 17 linija manje, a sve tri pomoćne metode imaju MI 88. Class coupling je pao sa 16 na 11, jer je dio rada sa tipovima (računanje razlike, provjera statusa) prebačen u pomoćne metode.
-
-![Code Metrics – poslije refaktoringa](slike/fatima_codemetrics_refaktoring.png)
-
-Vrijeme poslije refaktoringa (Debug, 100.000 poziva):
-
-| Verzija | 1. (ms) | 2. (ms) | 3. (ms) | Srednja (ms) | Memorija (KB) |
-|---|---|---|---|---|---|
-| JeSlobodan4 | 702 | 701 | 718 | 707 | 0 |
-| JeSlobodan5 | 972 | 862 | 1.022 | 952 | 0 |
-
-U Debug buildu JeSlobodan5 je oko 35% sporija od JeSlobodan4. U svakom prolazu kroz petlju poziva tri pomoćne metode, a u Debug režimu JIT kompajler male metode ne ugrađuje (inlining). Da to provjerim, pokrenula sam mjerenje i u Release buildu (`dotnet run -c Release --project SmartHairSalonApp -- mjerenje fatima`, jedno pokretanje):
-
-| Verzija | početna | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|
-| Release (ms) | 1.035 | 371 | 227 | 50 | **47** |
-
-U Release buildu se pomoćne metode ugrađuju, pa je JeSlobodan5 najbrža od svih verzija. Refaktoring zato u stvarnoj aplikaciji ne košta brzinu.
-
-![Mjerenje – Release](slike/fatima_mjerenje_release.png)
-
-## 6. Zaključak
-
-Metodu `TerminServis.JeSlobodan` sam proširila tako da prepoznaje i djelimično preklapanje termina, a ne samo tačno isto vrijeme. Uz to preskače odbijene, nevažeće i prazne rezervacije, pa je V(G) porastao sa 3 na 9. Formula broja odluka, formula E − N + 2 i broj regija na grafu daju isti rezultat. Testovima su pokrivene sve primjenjive white box tehnike i svih 9 osnovnih puteva. Petlja bez prolaza i neke kombinacije uslova se ne mogu izvesti, zbog provjere prazne liste i short-circuit evaluacije.
-
-Mjerenje je pokazalo da skoro sve vrijeme troši parsiranje teksta termina. Zato je najviše pomogla tehnika koja parsiranje izbjegava kad nije potrebno (3,6 puta brže), a keširanje i `stackalloc` su dodali brzinu i uklonili alokacije. Cijena je bila veći CC (11) i manje čitljiv kod. Refaktoringom je glavna metoda spuštena na CC 6. U Debug buildu je izgubila dio brzine, ali je u Release buildu najbrža verzija (47 ms prema 50 ms za verziju 4). Iz ovoga zaključujem da se prije optimizacije treba izmjeriti gdje se troši vrijeme, a nakon optimizacije kod treba refaktoringom vratiti u čitljiv oblik.
+Refaktoringom je glavna metoda spuštena s V(G) 11 na 6 i MI je porastao s 52 na 60, jer se uslovi sada čitaju kroz imena pomoćnih metoda. U Debug buildu JeSlobodan5 je sporija od JeSlobodan4 (952 prema 707 ms), jer se pozivi malih metoda ne ugrađuju (inlining). U Release buildu, gdje JIT ugrađuje male metode, JeSlobodan5 je najbrža verzija (47 ms), pa refaktoring u stvarnoj aplikaciji ne košta brzinu.
