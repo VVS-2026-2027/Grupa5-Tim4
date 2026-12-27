@@ -172,7 +172,7 @@ Cijena je 10 KM ako nije navedeno drugačije.
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
 
-Svi testovi prolaze (308 od 308). Metoda `PokreniAlgoritamObracuna` ima **100% Line coverage i 100% Branch coverage** (alati `dotnet-coverage` i `ReportGenerator`). Alat za pokrivenost za nju prikazuje kompleksnost 18, a ne 10, vjerovatno zato što broji grananja u prevedenom (IL) kodu, a ne odluke u izvornom kodu.
+Svi testovi prolaze (308 od 308). Metoda `PokreniAlgoritamObracuna` ima 100% Line coverage i 100% Branch coverage (alati `dotnet-coverage` i `ReportGenerator`). Ručno izračunata ciklomatska kompleksnost metode je 10 (9 prostih uslova + 1). Alat za pokrivenost za nju prikazuje 18, jer kompleksnost ne računa iz izvornog koda, nego iz grananja u prevedenom (IL) kodu. Broj 18 odgovara broju ishoda za 9 uslova (9 × 2).
 
 <!-- >>>>> SLIKA 3: ovdje ide irma_testovi.png = cmd, Test summary: total 308, failed 0 <<<<< -->
 ![Testovi](../dodatak_izvjestaju/irma_bico/irma_testovi.png)
