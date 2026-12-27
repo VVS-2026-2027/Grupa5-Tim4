@@ -118,7 +118,7 @@ Ručni proračun: E − N + 2 = 25 − 17 + 2 = 10; broj odluka + 1 = 9 + 1 = 10
 
 * **Raspisane putanje u kontrolom grafu:**
 
-Petlja ima stalno 6 prolaza (niz od 6 praznika), pa je naveden skup od V(G) = 10 nezavisnih puteva. Zapis `[7 -> 8]×6` znači 6 prolaza petlje u kojima se dan ne poklapa ni sa jednim praznikom.
+Petlja ima stalno 6 prolaza (niz od 6 praznika), pa je naveden skup od V(G) = 10 nezavisnih puteva. Zapis `[7 → 8]×6` znači 6 prolaza petlje u kojima se dan ne poklapa ni sa jednim praznikom.
 
 | Put | Čvorovi |
 |---|---|
@@ -178,11 +178,11 @@ Testovi su u fajlu `SmartHairSalonApp.Tests/Projekat2/ParsirajWhiteBoxTests.cs`.
 
 Zapis `[7 -> 8]×6` znači 6 prolaza petlje u kojima se dan ne poklapa ni sa jednim praznikom.
 
-Test `SveVerzije_DajuIstiRezultatKaoPocetna` (21 ulaz) dodatno provjerava da `Parsiraj2`–`Parsiraj5` vraćaju isti rezultat kao početna metoda.
+Test `SveVerzije_DajuIstiRezultatKaoPocetna` (21 ulaz) dodatno provjerava da `Parsiraj2`–`Parsiraj5` vraćaju isti rezultat kao početna metoda (test je dodan u commitu 0359c07).
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
 
-Svih 14 white box testova prolazi, zajedno sa svim testovima iz 1. dijela. Prema Fine Code Coverage, klasa `TerminServis`, u kojoj je metoda `Parsiraj`, ima 100% pokrivenost linija (56/56) i 100% pokrivenost grana (36/36).
+Svih 14 white box testova prolazi, zajedno sa svim testovima iz 1. dijela. Prema Fine Code Coverage, klasa `TerminServis`, u kojoj je metoda `Parsiraj`, ima 100% pokrivenost linija (56/56) i 100% pokrivenost grana (36/36). Klasa `ParsirajVerzije` (Parsiraj2–Parsiraj5) ima 100% pokrivenost linija (144/144) i 99,1% pokrivenost grana (121/122).
 
 **Screenshot Test Runner-a i Code Coverage alata:**
 
@@ -228,10 +228,10 @@ Tuningom je vrijeme smanjeno s 246 ms na 93 ms, odnosno metoda je oko 2,6 puta b
 
 | Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
 | :---: | :--- | :--- | :--- |
-| **1.** | Extract Method | Stavka 2 – A routine is too long | Ručno čitanje teksta izdvojeno u `ProcitajTermin` |
-| **2.** | Decompose Conditional | Stavka 2 – A routine is too long (složen uslov izdvojen iz metode) | Uvedene metode `JeIspravanDatum`, `JeIspravnoVrijeme`, `JeRadniDan` i `JeURadnomVremenu` |
-| **3.** | Substitute Algorithm | Stavka 1 – Code is duplicated | Šest ponovljenih provjera znakova zamijenjeno obrascem `"00.00.0000 u 00:00"` i petljom u `ImaIspravneSeparatore` |
-| **4.** | Replace Magic Number with Symbolic Constant | Nije izričito na listi (lista je otvorena); cilj je jasno značenje brojeva | Pozicije 0, 3, 6, 13, 16 i broj 60 postaju konstante (`PozicijaDana`, …, `MinutaUSatu`) |
+| **1.** | Extract Method | Routine Level, stavka 1 – Extract a routine (razlog: A routine is too long) | Ručno čitanje teksta izdvojeno u `ProcitajTermin` |
+| **2.** | Decompose Conditional | Statement Level, stavka 2 – Move a complex boolean expression into a well-named boolean function | Uvedene metode `JeIspravanDatum`, `JeIspravnoVrijeme`, `JeRadniDan` i `JeURadnomVremenu` |
+| **3.** | Substitute Algorithm | Routine Level, stavka 4 – Substitute a simple algorithm for a complex algorithm (razlog: Code is duplicated) | Šest ponovljenih provjera znakova zamijenjeno obrascem `"00.00.0000 u 00:00"` i petljom u `ImaIspravneSeparatore` |
+| **4.** | Replace Magic Number with Symbolic Constant | Data Level, stavka 1 – Replace a magic number with a named constant | Pozicije 0, 3, 6, 13, 16 i broj 60 postaju konstante (`PozicijaDana`, …, `MinutaUSatu`) |
 
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
