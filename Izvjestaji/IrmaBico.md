@@ -9,13 +9,71 @@
 
 ## 0. Proširenje metode
 
-Metoda je algoritam popusta koji sam testirala u I dijelu projekta. Proširena je ovako:
+U slučaju da je kompleksnost odabrane metode manja od 7, potrebno je proširiti i obrazložiti na koji je način to urađeno. Metoda mora da se kompajlira.
+
+**Razlog odabira.** Metodu `PokreniAlgoritamObracuna` (algoritam popusta) sam testirala u 1. dijelu projekta, pa je dobro poznajem. Ima petlju i računanje i može se pozvati veliki broj puta za mjerenje vremena i memorije.
+
+**Šta je dodano:**
 
 - popust ima dva nivoa: od 3 komada 15%, od 10 komada 25%,
-- neispravna stavka (null, količina 0 ili manje, negativna cijena) ne ulazi u obračun,
+- neispravne stavke (`null`, količina 0 ili manje, negativna cijena) ne ulaze u obračun,
 - suma se računa petljom, a za iznos veći od 150 KM kupac dobija poklon.
 
-Metoda je `public static` da bi se mogla direktno testirati. Ima petlje, računanje i V(G) = 10, a može se pozvati veliki broj puta radi mjerenja.
+Nakon proširenja metoda ima V(G) = 10. Metoda je `public static` da bi se mogla direktno testirati. Testovi iz 1. dijela i dalje prolaze.
+
+```csharp
+public static KorpaObracunViewModel PokreniAlgoritamObracuna(List<StavkaKorpeViewModel> osnovnaKorpa)
+{
+    var obracun = new KorpaObracunViewModel();
+    if (osnovnaKorpa == null)                                   // D1
+    {
+        return obracun;
+    }
+
+    foreach (var stavka in osnovnaKorpa)                        // D2
+    {
+        // neispravna stavka (prazna, kolicina 0 ili manje, negativna cijena) ne ulazi u obracun
+        if (stavka == null || stavka.Kolicina <= 0 || stavka.Cijena < 0)   // D3, D4, D5
+        {
+            continue;
+        }
+
+        if (stavka.Kolicina >= PragPopust25)                    // D6
+        {
+            stavka.PopustProcenat = 25;
+        }
+        else if (stavka.Kolicina >= PragPopust15)               // D7
+        {
+            stavka.PopustProcenat = 15;
+        }
+        else
+        {
+            stavka.PopustProcenat = 0;
+        }
+
+        obracun.Stavke.Add(stavka);
+    }
+
+    double suma = 0;
+    foreach (var stavka in obracun.Stavke)                      // D8
+    {
+        suma += stavka.UkupnoStavka;
+    }
+
+    if (suma > PragPoklon)                                      // D9
+    {
+        obracun.PoklonPoruka = PorukaPoklon;
+    }
+    else
+    {
+        obracun.PoklonPoruka = string.Empty;
+    }
+
+    return obracun;
+}
+```
+
+---
 
 ## 1. McCabe metrika i kontrolni graf
 
@@ -27,8 +85,8 @@ Metoda je `public static` da bi se mogla direktno testirati. Ima petlje, računa
 | :--- | :---: | :---: | :--- |
 | **Ciklomatska kompleksnost ($V(G)$)** | 10 | 10 | Identično ručnom proračunu |
 | **Broj linija koda (LOC)** | - | 54 (izvršnih 19) | - |
-| **Indeks održavanja (MI)** | - | 53 | - |
-| **Dubina nasljeđivanja / Coupling** | - | coupling 5 (dubina se ne računa za metodu) | - |
+| **Indeks održavanja (MI)** | - | 52 | - |
+| **Dubina nasljeđivanja / Coupling** | - | coupling 3 (dubina se ne računa za metodu) | - |
 
 Odluke: D1 `osnovnaKorpa == null`, D2 prva petlja, D3 `stavka == null`, D4 `Kolicina <= 0`, D5 `Cijena < 0`, D6 `Kolicina >= PragPopust25`, D7 `Kolicina >= PragPopust15`, D8 druga petlja, D9 `suma > PragPoklon`.
 
@@ -65,7 +123,7 @@ Iako je V(G) = 10, izvodivih linearno nezavisnih puteva je najviše 9, jer druga
 
 ### 1.3. Diskusija kvaliteta koda
 
-**Kratka analiza:** V(G) = 10 pokazuje da metoda ima mnogo grananja i da za dobru pokrivenost traži veći broj testova. Ona istovremeno provjerava stavke, bira popust, računa sumu i određuje poruku. Indeks održavanja 53 alat označava zelenom zonom, ali je zbog dužine i grananja metoda dobar kandidat za izdvajanje manjih metoda.
+**Kratka analiza:** V(G) = 10 pokazuje da metoda ima mnogo grananja i da za dobru pokrivenost traži veći broj testova. Ona istovremeno provjerava stavke, bira popust, računa sumu i određuje poruku. Indeks održavanja 52 alat označava zelenom zonom, ali je zbog dužine i grananja metoda dobar kandidat za izdvajanje manjih metoda.
 
 ---
 
@@ -114,12 +172,17 @@ Cijena je 10 KM ako nije navedeno drugačije.
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
 
-Svi testovi prolaze (308 od 308). Metoda `PokreniAlgoritamObracuna` ima 100% Line coverage i 100% Branch coverage (alati `dotnet-coverage` i `ReportGenerator`). Ručno izračunata ciklomatska kompleksnost metode je 10 (9 prostih uslova + 1). Alat za pokrivenost za nju prikazuje 18, jer kompleksnost ne računa iz izvornog koda, nego iz grananja u prevedenom (IL) kodu. Broj 18 odgovara broju ishoda za 9 uslova (9 × 2).
+Svi testovi prolaze (308 od 308). Metoda `PokreniAlgoritamObracuna` ima **100% Line coverage i 100% Branch coverage** (alati `dotnet-coverage` i `ReportGenerator`). Alat za pokrivenost za nju prikazuje kompleksnost 18, a ne 10, vjerovatno zato što broji grananja u prevedenom (IL) kodu, a ne odluke u izvornom kodu.
+
 <!-- >>>>> SLIKA 3: ovdje ide irma_testovi.png = cmd, Test summary: total 308, failed 0 <<<<< -->
 ![Testovi](../dodatak_izvjestaju/irma_bico/irma_testovi.png)
 
 <!-- >>>>> SLIKA 4: ovdje ide irma_coverage.png = Code Coverage, tabela Metrics <<<<< -->
 ![Code Coverage](../dodatak_izvjestaju/irma_bico/irma_coverage.png)
+
+Pregled po klasama (Fine Code Coverage) prikazuje cijele klase, a ne samo analiziranu metodu: `ProizvodController` ima 99,6% linija i 94,4% grana, a `ObracunVerzije` 77,3% linija i 68,7% grana. Verzije 2–5 poziva samo test `Verzije_DajuIstiRezultat` s jednim ulazom, pa su kod njih pokrivene samo neke grane.
+
+![Code Coverage po klasama](../dodatak_izvjestaju/irma_bico/irma_novi_coverage.png)
 
 ---
 
@@ -133,9 +196,9 @@ V(G) i MI su iz Code Metrics alata.
 
 | Faza / Tehnika | Git Commit Hash | Opis izmjene | Vrijeme (ms) | Memorija (KB) | V(G) | MI |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| **0. Baseline** | `12ec9d4` | Početno stanje metode | 1001 | 229.687 | 10 | 53 |
-| **1. Spajanje petlji (jamming)** | `77a09d0` | Sumiranje prebačeno u prvu petlju. | 858 | 229.687 | 9 | 54 |
-| **2. Manje posla u petlji** | `77a09d0` | Količina i cijena čitaju se jednom, a faktor se postavlja uz popust. | 546 | 229.687 | 9 | 51 |
+| **0. Baseline** | `12ec9d4` | Početno stanje metode | 1001 | 229.687 | 10 | 52 |
+| **1. Spajanje petlji (jamming)** | `77a09d0` | Sumiranje prebačeno u prvu petlju. | 858 | 229.687 | 9 | 53 |
+| **2. Manje posla u petlji** | `77a09d0` | Količina i cijena čitaju se jednom, a faktor se postavlja uz popust. | 546 | 229.687 | 9 | 50 |
 | **3. Manje alokacija** | `77a09d0` | Lista odmah dobija potreban kapacitet. | 501 | 101.562 | 9 | 50 |
 
 <!-- >>>>> SLIKA 5: ovdje ide irma_mjerenje.png = cmd, 5 redova mjerenja <<<<< -->
@@ -145,7 +208,7 @@ V(G) i MI su iz Code Metrics alata.
 
 **Git commit hash sa implementiranim promjenama:** `77a09d0`
 
-**Kratka analiza:** Vrijeme je smanjeno sa 1001 na 501 ms, najviše kada je uklonjeno ponovno računanje preko `UkupnoStavka`. Memorija je pala za oko 56% jer lista više ne pravi nove nizove dok raste. V(G) je pao sa 10 na 9 uklanjanjem druge petlje. MI je prvo porastao sa 53 na 54 (manje koda), a zatim pao na 50 zbog novih lokalnih varijabli i direktno upisanih konstanti.
+**Kratka analiza:** Vrijeme je smanjeno sa 1001 na 501 ms, najviše kada je uklonjeno ponovno računanje preko `UkupnoStavka`. Memorija je pala za oko 56% jer lista više ne pravi nove nizove dok raste. V(G) je pao sa 10 na 9 uklanjanjem druge petlje. MI je prvo porastao sa 52 na 53 (manje koda), a zatim pao na 50 zbog novih lokalnih varijabli i direktno upisanih konstanti.
 
 ---
 
@@ -168,11 +231,11 @@ V(G) i MI su iz Code Metrics alata.
 | :--- | :---: | :---: | :---: |
 | **V(G)** (glavna metoda) | 9 | 5 | −4 |
 | **LOC** | 38 | 24 | −14 |
-| **MI** | 50 | 58 | +8 |
+| **MI** | 50 | 57 | +7 |
 
 <!-- >>>>> SLIKA 6: ovdje ide irma_metrics_verzije.png = Code Metrics, ObracunVerzije (verzije 2-5) <<<<< -->
 ![Code Metrics svih verzija](../dodatak_izvjestaju/irma_bico/irma_metrics_verzije.png)
 
 ### 4.3. Zaključak o refaktoringu
 
-**Kratka analiza:** Glavna metoda je kraća i čitljivija, V(G) joj je pao sa 9 na 5, a MI porastao sa 50 na 58 (pomoćne metode: V(G) 3, MI 87 i 77). Vrijeme je poraslo sa 501 na 800 ms, vjerovatno zbog dodatnih poziva metoda, ponovnog čitanja svojstava i dijeljenja pri računanju faktora. Memorija je ostala ista, pa je to kompromis između čitljivosti i brzine.
+**Kratka analiza:** Glavna metoda je kraća i čitljivija, V(G) joj je pao sa 9 na 5, a MI porastao sa 50 na 57 (pomoćne metode: V(G) 3, MI 87 i 78). Vrijeme je poraslo sa 501 na 800 ms, vjerovatno zbog dodatnih poziva metoda, ponovnog čitanja svojstava i dijeljenja pri računanju faktora. Memorija je ostala ista, pa je to kompromis između čitljivosti i brzine.
